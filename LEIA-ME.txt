@@ -1,0 +1,84 @@
+WECAN — SIMULADO ENEM 2027 COM QUESTÕES INCORPORADAS
+
+COMO ABRIR
+1. Extraia o ZIP inteiro em uma pasta nova.
+2. Abra a pasta WeCan no VS Code.
+3. Clique com o botão direito em index.html e escolha Open with Live Server no VS Code. Instale a extensão Live Server se essa opção não aparecer.
+4. Clique em Simulados > Simulado ENEM 2027 > Iniciar simulado.
+Não é preciso instalar dependências nem fazer login.
+Mantenha todos os arquivos e as pastas question-content e unesp-questions juntos.
+
+QUESTÕES ENVIADAS
+Base: ENEM 2023, aplicação regular.
+1º dia: caderno 2 amarelo. 2º dia: caderno 7 azul.
+180 questões objetivas por tentativa, com escolha de inglês ou espanhol nas questões 1 a 5.
+São 185 versões de enunciado, porque as primeiras cinco existem nos dois idiomas.
+A proposta de redação, as capas, as instruções e as folhas de rascunho não foram incluídas.
+Os enunciados e as figuras usam imagens compactas, sem as alternativas. As alternativas comuns são texto nos próprios botões; opções com fórmulas e gráficos preservam sua representação visual dentro do botão correspondente.
+Há uma versão em texto extraída de cada questão; fórmulas e elementos visuais devem ser conferidos na imagem.
+O botão Ampliar permite ver detalhes em tamanho maior sem sair do site.
+Não é preciso abrir PDF nem ter internet para ler estas questões.
+
+CORREÇÃO
+Os 180 gabaritos foram extraídos dos dois PDFs de gabarito enviados e conferidos.
+Escolha A, B, C, D ou E e clique em Conferir resposta.
+Resposta errada: a alternativa marcada fica vermelha; a correta fica verde, com indicação escrita.
+Após conferir, a resposta daquela questão fica bloqueada para preservar a tentativa.
+Você pode navegar pelos botões Anterior/Próxima ou pelos números.
+Finalizar só fica disponível quando todas as questões válidas foram respondidas. Há um atalho para a primeira pendente. O bloqueio também é verificado ao enviar o formulário. A questão anulada não precisa ser respondida.
+A questão 164 foi anulada pelo Inep: é exibida, mas não entra na contagem de acertos.
+O simulado completo do ENEM tem 179 questões válidas.
+Não há cálculo de nota TRI nem correção automática de redação.
+Trocar inglês/espanhol limpa as cinco respostas da língua estrangeira para não misturar as versões.
+As respostas ficam salvas neste navegador; Meus simulados permite continuar a prova.
+Refazer simulado pede uma confirmação na própria página antes de apagar as respostas daquela prova.
+ENEM 2027 é o nome da preparação; as questões são do ENEM 2023.
+
+ARQUIVOS DESTA ATUALIZAÇÃO
+exam-content.js: enunciados, referências às imagens e gabaritos extraídos.
+native-exam.js: navegação, respostas, correção, resultado, ampliação e salvamento.
+question-content/: enunciados e opções gráficas separados. Algumas questões continuam de uma coluna para outra e usam mais de uma imagem.
+learning.css: estilos do simulado e das outras páginas de estudo.
+
+RESTANTE DO SITE
+Área do estudante: perfil local, agenda editável, históricos e progresso a partir das atividades reais deste navegador.
+Ranking entre pessoas, contas online e correção de redação ainda não estão conectados. A conta de teste funciona localmente conforme descrito abaixo.
+As páginas estão abertas, sem exigência de login.
+Tema claro/escuro: botão no cabeçalho, com escolha salva no navegador.
+Busca de faculdades: resultados dentro da página, usando internet e serviços públicos. Distância aproximada; a oferta de curso por campus precisa ser confirmada com a instituição.
+Os dados locais podem ser apagados ao limpar o armazenamento do navegador; não há sincronização entre dispositivos.
+
+VERIFICAÇÕES
+Conferência visual dos enunciados em folhas de revisão e dos trechos com continuação.
+Imagens dos enunciados e alternativas gráficas verificadas quanto a integridade e dimensões.
+185 enunciados, 180 gabaritos e cinco alternativas de idioma espanhol verificados.
+Testados os handlers de resposta errada/correta, navegação, finalização, salvamento e troca de idioma.
+Conferida a exclusão da página de redação.
+O layout completo no navegador deve ser revisado no seu computador.
+
+AJUSTE DE TAMANHO E ALTERNATIVAS
+As imagens agora têm altura limitada conforme o tamanho da tela, com botão para ampliar quando necessário. Os textos das alternativas ficam fora da imagem, nos botões A a E. Nas alternativas com gráficos ou fórmulas, a figura fica dentro do respectivo botão. Não é possível finalizar com questões válidas em branco.
+
+
+LOGIN LOCAL E CONFIGURAÇÕES
+No painel, escolha Tela de login e em seguida Cadastre-se. Use um nome, um e-mail e uma senha fictícios.
+O cadastro pede uma escolha sobre o uso dos dados locais. Se recusar, você pode continuar estudando como visitante.
+Depois de entrar, vá a Área do estudante > Configurações. Em Aparência, selecione Pequena, Média ou Grande e clique em Salvar preferências.
+Em Conta local, confirme a senha atual para trocar o e-mail, trocar a senha ou gerar um código de acesso de uso único.
+O código aparece uma vez. Copie e guarde-o. Para usar, acesse a tela de login e escolha Entrar com código de acesso.
+Revogar o consentimento em Configurações apaga a conta local. As atividades de estudo continuam salvas no navegador.
+A conta de teste fica no armazenamento deste navegador e funciona no mesmo endereço usado no Live Server. O ambiente suporta uma conta local por navegador e endereço.
+Para publicação com contas reais, é preciso conectar um serviço de autenticação. O botão do Google orienta sobre a configuração pendente. O login por conta local está disponível.
+
+
+REDAÇÃO
+Abra Redação no cabeçalho e escolha um dos 12 temas. Cada proposta tem três textos de apoio autorais.
+No fim da leitura, clique em Começar redação para abrir o editor.
+Clique em Salvar rascunho antes de sair do editor. Meus textos e Área do estudante > Minhas redações mostram os rascunhos salvos.
+Os rascunhos são locais e ficam associados a seus temas. Os textos salvos na versão anterior continuam disponíveis.
+O catálogo segue o tema de aparência escolhido. Para o visual da imagem de referência, use o tema claro.
+
+SIMULADOS POR ÁREA
+UNESP 2025, primeira fase, caderno VNSP2404 e gabarito da versão 1.
+Linguagens: 1–30. Ciências Humanas: 31–60. Ciências da Natureza: 61–82. Matemática: 83–90. Todas as 90 questões são válidas.
+unesp-exam.js e unesp-questions/: gabarito, enunciados, textos de apoio, alternativas e tabela periódica da UNESP.
