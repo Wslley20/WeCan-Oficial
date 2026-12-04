@@ -26,10 +26,19 @@ function authPage(route){
     <label><input type="radio" name="consent" value="yes" required> Concordo com o uso desses dados para minha conta local</label>
     <label><input type="radio" name="consent" value="no"> Não concordo</label>
   </fieldset>`;
+  // WECAN_RANKING_CADASTRO
+  const rankingChoice = `<fieldset class="auth-privacy auth-ranking">
+    <legend>Ranking dos estudantes</legend>
+    <label>
+      <input type="checkbox" name="participar_ranking" value="true">
+      Quero participar do ranking dos estudantes.
+    </label>
+    <p>Seu nome e tempo de estudo aparecerao na classificacao somente depois que voce acumular tempo. Voce podera alterar essa escolha nas configuracoes.</p>
+  </fieldset>`;
   const email=authInput('email','E-mail','email','Digite seu e-mail','mail','email');
   const content=recover
     ? `${email}${authInput('access-code','Código de acesso','text','Digite o código completo','lock','one-time-code')}<button class="auth-submit" type="submit">Entrar com código →</button>`
-    : `${register?authInput('name','Nome','text','Como você se chama?','user','name'):''}${email}${authInput('password','Senha','password',register?'No mínimo 8 caracteres':'Digite sua senha','lock',register?'new-password':'current-password')}${register?authInput('confirm-password','Confirmar senha','password','Repita sua senha','lock','new-password')+privacy:'<a class="forgot-link" href="#recuperar">Entrar com código de acesso</a>'}<button class="auth-submit" type="submit">${register?'Criar conta':'Entrar'} →</button>`;
+    : `${register?authInput('name','Nome','text','Como você se chama?','user','name'):''}${email}${authInput('password','Senha','password',register?'No mínimo 8 caracteres':'Digite sua senha','lock',register?'new-password':'current-password')}${register?authInput('confirm-password','Confirmar senha','password','Repita sua senha','lock','new-password')+rankingChoice+privacy:'<a class="forgot-link" href="#recuperar">Entrar com código de acesso</a>'}<button class="auth-submit" type="submit">${register?'Criar conta':'Entrar'} →</button>`;
   return `<section class="auth-layout"><aside class="auth-story">${authBrand()}<div class="auth-story-copy"><h1>Tudo para<br>a sua jornada<br><em>no ENEM.</em></h1><p>Resumos, simulados, exercícios e uma comunidade para você estudar com mais confiança.</p><div class="auth-rule"></div><div class="auth-benefit"><span>${subjectIcon('book')}</span><div><strong>Conteúdos organizados</strong><small>Estude no seu ritmo</small></div></div><div class="auth-benefit"><span>${dashboardIcon('chart')}</span><div><strong>Prática para o ENEM</strong><small>Treine seus conhecimentos</small></div></div><div class="auth-benefit"><span>${authSvg('user')}</span><div><strong>Aprendizado em comunidade</strong><small>Um espaço para trocar conhecimentos</small></div></div></div></aside><div class="auth-form-side"><a class="auth-back" href="#inicio">← Voltar ao início</a><div class="auth-form-inner">${authBrand()}<h2>${title}</h2><p class="auth-subtitle">${subtitle}</p><form id="account-form" data-mode="${route}">${content}<p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p></form>${false?'<div class="social-login"><button class="google-login" id="google-login" type="button" aria-controls="auth-feedback"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M46 24.5c0-1.5-.1-3-.4-4.5H24v8.5h12.3a10.6 10.6 0 0 1-4.6 7v5.8h7.4c4.4-4 6.9-9.9 6.9-16.8Z"/><path fill="#34A853" d="M24 47c6.2 0 11.4-2 15.1-5.7l-7.4-5.8a13.8 13.8 0 0 1-20.6-7.2H3.5v6A23 23 0 0 0 24 47Z"/><path fill="#FBBC05" d="M11.1 28.3a13.8 13.8 0 0 1 0-8.6v-6H3.5a23 23 0 0 0 0 20.6l7.6-6Z"/><path fill="#EA4335" d="M24 10.1c3.4 0 6.4 1.2 8.8 3.4l6.6-6.6A22.1 22.1 0 0 0 24 1 23 23 0 0 0 3.5 13.7l7.6 6A13.8 13.8 0 0 1 24 10.1Z"/></svg>Entrar com Google</button></div>':''}<div class="auth-links"><a class="text-link" href="#painel">Explorar área do estudante →</a> ${register?'':'<a class="text-link" href="#privacidade">Privacidade e LGPD</a>'}</div><p class="auth-switch">${register?'Já tem uma conta? <a href="#estudante">Entre</a>':recover?'<a href="#estudante">Voltar para o login</a>':'Não tem uma conta? <a href="#cadastro">Cadastre-se</a>'}</p><p class="auth-setup">Autenticacao WeCan em fase de testes.</p></div></div></section>`;
 }
 
@@ -86,7 +95,7 @@ function bindAuth(){
           email,
           password: senha,
           options: {
-            data: { nome: nome }
+            data: { nome: nome, participar_ranking: values.get('participar_ranking') === 'true' }
           }
         });
 
