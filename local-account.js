@@ -235,32 +235,27 @@ function bindAccountSettings() {
 
   if (!painel) return;
 
-  // Mostrar e ocultar senhas por delegacao de eventos
+  // Controle dos olhinhos na fase de captura
   if (painel.dataset.passwordEyesBound !== 'true') {
     painel.dataset.passwordEyesBound = 'true';
 
     painel.addEventListener('click', event => {
       const botao = event.target.closest('[data-password]');
-
       if (!botao || !painel.contains(botao)) return;
 
-      const campo = document.getElementById(botao.dataset.password);
+      event.preventDefault();
+      event.stopPropagation();
 
+      const campo = document.getElementById(botao.dataset.password);
       if (!campo) return;
 
       const visivel = campo.type === 'password';
-
       campo.type = visivel ? 'text' : 'password';
 
-      botao.setAttribute(
-        'aria-label',
-        visivel ? 'Ocultar senha' : 'Mostrar senha'
-      );
-
+      botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
       botao.setAttribute('aria-pressed', String(visivel));
-    });
+    }, true);
   }
-  if (!db || !wecanUser) return;
   const usuarioId = wecanUser.id;
   let ocupado = false;
 
