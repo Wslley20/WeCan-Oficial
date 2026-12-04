@@ -30,7 +30,7 @@ function studentPage(route){const stats=localStats(),p=profileData();
  if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
  if(route==='minhas-redacoes'){title='Minhas redações';subtitle='Continue seus textos e revise suas ideias.';body=statCards([['Rascunhos',stats.essays.length],['Em análise',0],['Corrigidas',0]])+`<div class="student-actions"><a class="button" href="#redacao">＋ Escrever nova redação</a></div>`+(stats.essays.length?`<div class="student-results">${stats.essays.map(d=>`<article class="panel"><span class="badge">Rascunho</span><h2>${esc(essayTitle(d.theme))}</h2><p>Salvo em ${dateLabel(d.updated)}</p><a class="button" href="#texto-${esc(d.id)}">Abrir texto →</a></article>`).join('')}</div>`:emptyState('Suas ideias merecem espaço','Você ainda não salvou uma redação. Escolha um tema e comece seu primeiro rascunho.','redacao','Escrever redação'))+`<p class="notice">A correção por IA ainda será integrada. Nenhum texto aparece como corrigido sem avaliação.</p>`;}
  if(route==='progresso'){title='Meu progresso';subtitle='Acompanhe sua evolução e descubra o que revisar.';body=statCards([['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Estudos concluídos',lerAgendaWeCan().filter(s=>s.done).length],['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes?emptyState('Vamos dar o primeiro passo?','Quando você fizer um simulado ou concluir um estudo na agenda, seu progresso aparecerá aqui.'): `<div class="student-two"><section class="panel"><h2>Desempenho por área</h2>${exams.filter(e=>e.id!=='enem').map(e=>{const s=stats.completed.find(s=>s.exam===e.id);return `<div class="performance-row"><span>${e.title.replace('Simulado de ','')}</span>${s?`<progress max="${s.result.valid}" value="${s.result.hits}"></progress><strong>${Math.round(s.result.hits/s.result.valid*100)}%</strong>`:'<small>Ainda não realizado</small>'}</div>`;}).join('')}</section><section class="panel"><h2>Sua meta semanal</h2><p>${Number(p.goal)||5} horas de estudo planejadas por semana.</p><a class="button" href="#agenda">Organizar meus estudos →</a><p>As horas reais serão contabilizadas pelas sessões de estudo.</p></section></div>`);}
- if(route==='configuracoes'){title='Configurações';subtitle='Personalize sua experiência de estudo.';const prefs=localRead('wecan-preferences',{});body=`<form id="preferences-form"><div class="student-two"><section class="panel"><h2>☼ Aparência</h2><label>Tema do site</label><div class="setting-options">${[['light','☼ Claro'],['dark','☾ Escuro'],['system','▣ Sistema']].map(([v,t])=>`<label><input type="radio" name="theme" value="${v}" ${(localStorageSafe('wecan-theme')||'dark')===v?'checked':''}>${t}</label>`).join('')}</div><label for="text-size">Tamanho do texto</label><select name="font" id="text-size"><option value="small" ${prefs?.font==='small'?'selected':''}>Pequena</option><option value="medium" ${!['small','large'].includes(prefs?.font)?'selected':''}>Média</option><option value="large" ${prefs?.font==='large'?'selected':''}>Grande</option></select></section><section class="panel"><h2>Privacidade e preferências</h2><label class="check-row"><input type="checkbox" name="ranking" ${prefs?.ranking?'checked':''}>Participar do ranking quando estiver disponível</label><p>A classificação entre estudantes depende de contas conectadas. Esta opção guarda sua preferência local.</p><a class="text-link" href="#privacidade">Informações de privacidade →</a></section></div><div class="form-actions"><button class="primary">Salvar preferências</button></div><p id="student-status" role="status"></p></form>${accountSettings()}`;}
+ if(route==='configuracoes'){title='Configurações';subtitle='Personalize sua experiência de estudo.';const prefs=localRead('wecan-preferences',{});body=`<form id="preferences-form"><div class="student-two"><section class="panel"><h2>☼ Aparência</h2><label>Tema do site</label><div class="setting-options">${[['light','☼ Claro'],['dark','☾ Escuro'],['system','▣ Sistema']].map(([v,t])=>`<label><input type="radio" name="theme" value="${v}" ${(localStorageSafe('wecan-theme')||'dark')===v?'checked':''}>${t}</label>`).join('')}</div><label for="text-size">Tamanho do texto</label><select name="font" id="text-size"><option value="small" ${prefs?.font==='small'?'selected':''}>Pequena</option><option value="medium" ${!['small','large'].includes(prefs?.font)?'selected':''}>Média</option><option value="large" ${prefs?.font==='large'?'selected':''}>Grande</option></select></section><section class="panel"><h2>Privacidade e preferências</h2><label class="check-row"><input type="checkbox" name="ranking" ${prefs?.ranking?'checked':''}>Participar do ranking dos estudantes</label><p>Ao participar, seu primeiro nome e tempo de estudo aparecem na classificacao. Voce pode desativar essa opcao quando quiser.</p><a class="text-link" href="#privacidade">Informações de privacidade →</a></section></div><div class="form-actions"><button class="primary">Salvar preferências</button></div><p id="student-status" role="status"></p></form>${accountSettings()}`;}
  if(route.startsWith('texto-')){const draft=stats.essays.find(d=>String(d.id)===route.slice(6));title='Minha redação';subtitle='Seu rascunho salvo.';body=draft?`<section class="panel"><h2>${esc(essayTitle(draft.theme))}</h2><pre class="saved-essay">${esc(draft.text||'')}</pre><a class="button" href="${esc(essayDraftRoute(draft.id))}">Continuar escrevendo →</a></section>`:emptyState('Texto não encontrado','Escolha um dos seus rascunhos salvos.','minhas-redacoes','Ver minhas redações');}
  return studentFrame(route,title,subtitle,body);
 }
@@ -264,7 +264,8 @@ function bindStudent(route){
  document.querySelector('#next-week')?.addEventListener('click',()=>{agendaWeekOffset++;render();});
  document.querySelectorAll('[data-new-session-date]').forEach(b=>b.addEventListener('click',()=>{const form=document.querySelector('#student-agenda');form.reset();form.elements.date.value=b.dataset.newSessionDate+'T14:00';document.querySelector('#agenda-form-title').textContent='Novo estudo';form.scrollIntoView({behavior:'smooth',block:'center'});form.elements.content.focus();}));
  const sortedAgenda=()=>lerAgendaWeCan().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
- sincronizarAgendaWeCan();
+  atualizarEntradaAgendaWeCan(route);
+  sincronizarAgendaWeCan();
  const refresh=()=>{render();main.focus();};
  document.querySelector('#student-agenda')?.addEventListener('submit',async e=>{
     e.preventDefault();
@@ -326,8 +327,20 @@ function bindStudent(route){
 
         if(sessoes.error)throw sessoes.error;
 
-        if(sessoes.data.length)
-            throw new Error('Este estudo possui horas registradas e nao pode ser alterado por este botao.');
+        // WECAN_AGENDA_CORRIGIDA
+        if(sessoes.data.length){
+            if(concluir)return;
+
+            const {error}=await db
+                .from('agenda_estudos')
+                .update({status:'cancelado'})
+                .eq('id',estudo.id)
+                .eq('usuario_id',usuario)
+                .select('id').single();
+
+            if(error)throw error;
+            return;
+        }
 
         if(concluir){
     if(estudo.done)return;
@@ -355,7 +368,99 @@ function bindStudent(route){
  }
     });
  }));
- document.querySelector('#preferences-form')?.addEventListener('submit',e=>{e.preventDefault();const v=new FormData(e.currentTarget),theme=v.get('theme')||'dark';const themeSaved=changeTheme(theme);const ok=localWrite('wecan-preferences',{font:v.get('font'),ranking:v.get('ranking')==='on'});applyStudentPreferences();document.querySelector('#student-status').textContent=ok&&themeSaved?'Preferências salvas.':'Não foi possível salvar todas as preferências neste navegador.';});
+ // WECAN_PREFERENCIA_RANKING
+ const formularioPrefs = document.querySelector('#preferences-form');
+
+ if(formularioPrefs){
+    const usuario = activeLocalAccount()?.id;
+    const checkbox = formularioPrefs.elements.ranking;
+    const botao = formularioPrefs.querySelector('button.primary');
+    const status = formularioPrefs.querySelector('#student-status');
+
+    checkbox.disabled = true;
+
+    let rankingCarregado = false;
+
+    if(usuario){
+        botao.disabled = true;
+
+        window.wecanSupabase
+            .from('preferencias_usuario')
+            .select('participar_ranking')
+            .eq('usuario_id',usuario)
+            .single()
+            .then(({data,error})=>{
+                if(!formularioPrefs.isConnected ||
+                   activeLocalAccount()?.id !== usuario)return;
+
+                if(error){
+                    status.textContent =
+                        'Nao foi possivel carregar a preferencia do ranking.';
+                    console.error(error);
+                }else{
+                    checkbox.checked = data.participar_ranking;
+                    checkbox.disabled = false;
+                    rankingCarregado = true;
+                }
+
+                botao.disabled = false;
+            });
+    }
+
+    formularioPrefs.addEventListener('submit',async e=>{
+        e.preventDefault();
+
+        const v = new FormData(formularioPrefs);
+        const theme = v.get('theme') || 'dark';
+
+        botao.disabled = true;
+
+        try{
+            if(usuario && rankingCarregado){
+                if(activeLocalAccount()?.id !== usuario)return;
+
+                const {error} = await window.wecanSupabase
+                    .from('preferencias_usuario')
+                    .update({
+                        participar_ranking: checkbox.checked
+                    })
+                    .eq('usuario_id',usuario)
+                    .select('usuario_id')
+                    .single();
+
+                if(error)throw error;
+            }
+
+            if(activeLocalAccount()?.id !== usuario &&
+               usuario)return;
+
+            const themeSaved = changeTheme(theme);
+
+            const ok = localWrite('wecan-preferences',{
+                font:v.get('font'),
+                ranking:checkbox.checked
+            });
+
+            applyStudentPreferences();
+
+            status.textContent = ok && themeSaved
+                ? 'Preferencias salvas.'
+                : 'Nem todas as preferencias locais foram salvas.';
+
+            if(usuario && !rankingCarregado){
+                status.textContent +=
+                    ' A participacao no ranking nao foi alterada.';
+            }
+
+        }catch(error){
+            console.error(error);
+            status.textContent =
+                'Nao foi possivel salvar as preferencias.';
+        }finally{
+            botao.disabled = false;
+        }
+    });
+ }
  document.querySelectorAll('#preferences-form input[name="theme"]').forEach(input=>input.addEventListener('change',()=>{
    const saved=changeTheme(input.value);
    document.querySelector('#student-status').textContent=saved?'Tema atualizado.':'Tema atualizado para esta visita.';
@@ -448,7 +553,7 @@ async function carregarAgendaWeCan() {
 
     if (wecanUser?.id !== usuario) return [];
 
-    agendaBancoWeCan = data.map(item => ({
+    agendaBancoWeCan = data.filter(item => item.status !== 'cancelado').map(item => ({
         id: item.id,
         subject: item.disciplinas?.nome === 'Língua Portuguesa'
             ? 'Português'
@@ -606,4 +711,193 @@ function lerMinutosEstudadosWeCan(){
        horasUsuarioWeCan!==wecanUser.id)return 0;
 
     return Math.floor(segundosEstudadosWeCan/60);
+}
+
+
+
+// WECAN_ESTUDO_AUTOMATICO
+(() => {
+    let atividade = null;
+    let fila = Promise.resolve();
+    let ultimaInteracao = performance.now();
+
+    const disciplinas = {
+        portugues: 1,
+        matematica: 2,
+        ingles: 3,
+        historia: 4,
+        geografia: 5,
+        filosofia: 6,
+        sociologia: 7,
+        biologia: 8,
+        quimica: 9,
+        fisica: 10
+    };
+
+    function identificarAtividade(){
+        const usuario = activeLocalAccount()?.id;
+        const rota = location.hash.slice(1);
+
+        if(!usuario || document.hidden) return null;
+
+        if(wecanAdmin === true) return null;
+
+        const topico = rota.match(/^topico-([a-z]+)-(\d+)$/);
+
+        if(topico && disciplinas[topico[1]]){
+            const area = getStudyArea(topico[1]);
+
+            if(!area?.topics[Number(topico[2])]) return null;
+
+            return {
+                usuario,
+                rota,
+                origem: 'aula',
+                disciplina: disciplinas[topico[1]]
+            };
+        }
+
+        const prova = document.querySelector('#official-exam');
+
+        if(rota.startsWith('prova-') && prova){
+            const resultado = document.querySelector('#native-results');
+
+            if(resultado && !resultado.hidden) return null;
+
+            const salvo = readList('wecan-exam-sessions')
+                .find(s => s.exam === prova.dataset.exam);
+
+            if(salvo?.completed) return null;
+
+            return {
+                usuario,
+                rota,
+                origem: 'simulado',
+                disciplina: null
+            };
+        }
+
+        return null;
+    }
+
+    function registrarTrecho(sessao, fim){
+        if(!sessao) return;
+
+        const inicio = sessao.inicio;
+
+        if(fim - inicio < 1000 ||
+           fim - inicio > 60000) return;
+
+        fila = fila.then(async () => {
+            if(activeLocalAccount()?.id !== sessao.usuario) return;
+
+            const db = window.wecanSupabase;
+
+            if(!db) return;
+
+            const {data,error} = await db.rpc(
+                'registrar_estudo_automatico',
+                {
+                    p_origem: sessao.origem,
+                    p_inicio: new Date(inicio).toISOString(),
+                    p_fim: new Date(fim).toISOString(),
+                    p_disciplina_id: sessao.disciplina
+                }
+            );
+
+            if(error) throw error;
+
+            if(data === true){
+                await carregarHorasWeCan(sessao.usuario);
+
+                if(activeLocalAccount()?.id !== sessao.usuario) return;
+
+                const rota = location.hash.slice(1);
+
+                if(['painel','progresso'].includes(rota)){
+                    render();
+                }
+            }
+
+        }).catch(error => {
+            console.error('WeCan: erro ao registrar estudo',error);
+        });
+    }
+
+    function encerrar(){
+        if(!atividade) return;
+
+        const anterior = atividade;
+        atividade = null;
+
+        registrarTrecho(anterior,Date.now());
+    }
+
+    function acompanhar(){
+        const atual = identificarAtividade();
+        const agora = Date.now();
+
+        if(!atual ||
+           performance.now() - ultimaInteracao > 300000){
+            encerrar();
+            return;
+        }
+
+        if(atividade &&
+           (atividade.rota !== atual.rota ||
+            atividade.usuario !== atual.usuario)){
+            encerrar();
+        }
+
+        if(!atividade){
+            atividade = {...atual,inicio:agora};
+            return;
+        }
+
+        if(agora - atividade.inicio >= 30000){
+            const anterior = atividade;
+
+            atividade = {...atual,inicio:agora};
+
+            registrarTrecho(anterior,agora);
+        }
+    }
+
+    ['pointerdown','keydown','scroll','touchstart'].forEach(evento => {
+        document.addEventListener(evento,() => {
+            ultimaInteracao = performance.now();
+        },{passive:true,capture:true});
+    });
+
+    window.addEventListener('hashchange',() => {
+        encerrar();
+        ultimaInteracao = performance.now();
+        setTimeout(acompanhar,0);
+    });
+
+    document.addEventListener('visibilitychange',() => {
+        if(document.hidden){
+            encerrar();
+        }else{
+            ultimaInteracao = performance.now();
+            acompanhar();
+        }
+    });
+
+    window.addEventListener('pagehide',encerrar);
+
+    setInterval(acompanhar,1000);
+})();
+
+
+let ultimaRotaAgendaWeCan = null;
+
+function atualizarEntradaAgendaWeCan(route){
+    if(route !== ultimaRotaAgendaWeCan){
+        ultimaRotaAgendaWeCan = route;
+
+        if(['agenda','painel','progresso'].includes(route)){
+            agendaUsuarioWeCan = null;
+        }
+    }
 }
