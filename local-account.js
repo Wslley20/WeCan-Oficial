@@ -235,17 +235,31 @@ function bindAccountSettings() {
 
   if(!painel || !db || !wecanUser) return;
 
-  senhaForm?.querySelectorAll('[data-password]').forEach(botao => {
-    botao.addEventListener('click', () => {
+  // Mostrar e ocultar senhas por delegacao de eventos
+  if (painel.dataset.passwordEyesBound !== 'true') {
+    painel.dataset.passwordEyesBound = 'true';
+
+    painel.addEventListener('click', event => {
+      const botao = event.target.closest('[data-password]');
+
+      if (!botao || !painel.contains(botao)) return;
+
       const campo = document.getElementById(botao.dataset.password);
+
       if (!campo) return;
 
       const visivel = campo.type === 'password';
+
       campo.type = visivel ? 'text' : 'password';
-      botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+
+      botao.setAttribute(
+        'aria-label',
+        visivel ? 'Ocultar senha' : 'Mostrar senha'
+      );
+
       botao.setAttribute('aria-pressed', String(visivel));
     });
-  });
+  }
   const usuarioId = wecanUser.id;
   let ocupado = false;
 
