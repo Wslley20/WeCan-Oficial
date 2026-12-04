@@ -233,7 +233,7 @@ function bindAccountSettings() {
   const senhaForm = document.querySelector('#wecan-password-form');
   const painel = document.querySelector('.account-settings');
 
-  if(!painel || !db || !wecanUser) return;
+  if (!painel) return;
 
   // Mostrar e ocultar senhas por delegacao de eventos
   if (painel.dataset.passwordEyesBound !== 'true') {
@@ -260,6 +260,7 @@ function bindAccountSettings() {
       botao.setAttribute('aria-pressed', String(visivel));
     });
   }
+  if (!db || !wecanUser) return;
   const usuarioId = wecanUser.id;
   let ocupado = false;
 

@@ -36,8 +36,11 @@ function authPage(route){
 // WECAN_SUPABASE_AUTH
 function bindAuth(){
   const feedback = document.querySelector('#auth-feedback');
+  const form = document.querySelector('#account-form');
+  if (!form) return;
 
-  document.querySelectorAll('[data-password]').forEach(button => {
+  // Os olhinhos desta rotina pertencem somente ao login e cadastro.
+  form.querySelectorAll('[data-password]').forEach(button => {
     button.addEventListener('click', () => {
       const input = document.getElementById(button.dataset.password);
       if (!input) return;
@@ -48,9 +51,6 @@ function bindAuth(){
       button.setAttribute('aria-pressed', String(visible));
     });
   });
-
-  const form = document.querySelector('#account-form');
-  if (!form) return;
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
