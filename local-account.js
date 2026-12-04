@@ -158,21 +158,15 @@ function accountSettings() {
 
       <form id="wecan-password-form" hidden style="margin-top:16px">
         <label>Senha atual
-          <input name="atual" type="password"
-            autocomplete="current-password"
-            required style="width:100%">
+          <div class="auth-input"><input id="account-password-atual" name="atual" type="password" autocomplete="current-password" required style="width:100%"><button type="button" class="password-eye" data-password="account-password-atual" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
 
         <label>Nova senha
-          <input name="nova" type="password"
-            autocomplete="new-password"
-            minlength="8" required style="width:100%">
+          <div class="auth-input"><input id="account-password-nova" name="nova" type="password" autocomplete="new-password" minlength="8" required style="width:100%"><button type="button" class="password-eye" data-password="account-password-nova" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
 
         <label>Confirmar nova senha
-          <input name="confirmacao" type="password"
-            autocomplete="new-password"
-            minlength="8" required style="width:100%">
+          <div class="auth-input"><input id="account-password-confirmacao" name="confirmacao" type="password" autocomplete="new-password" minlength="8" required style="width:100%"><button type="button" class="password-eye" data-password="account-password-confirmacao" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </label>
 
         <p>Utilize pelo menos 8 caracteres.</p>
@@ -241,6 +235,17 @@ function bindAccountSettings() {
 
   if(!painel || !db || !wecanUser) return;
 
+  senhaForm?.querySelectorAll('[data-password]').forEach(botao => {
+    botao.addEventListener('click', () => {
+      const campo = document.getElementById(botao.dataset.password);
+      if (!campo) return;
+
+      const visivel = campo.type === 'password';
+      campo.type = visivel ? 'text' : 'password';
+      botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+      botao.setAttribute('aria-pressed', String(visivel));
+    });
+  });
   const usuarioId = wecanUser.id;
   let ocupado = false;
 
