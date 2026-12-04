@@ -18,7 +18,7 @@ function localWrite(key,value){try{wecanStorage.setItem(key,JSON.stringify(value
 const studentName=()=>String(profileData().name||'Visitante');
 const dateLabel=d=>{const date=new Date(d);return Number.isNaN(+date)?'':date.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});};
 const emptyState=(title,text,route='aulas',button='Começar a estudar')=>`<div class="empty-state"><span aria-hidden="true">✧</span><h3>${title}</h3><p>${text}</p><a class="button" href="#${route}">${button} →</a></div>`;
-function localStats(){const sessions=readList('wecan-exam-sessions').filter(s=>exams.some(e=>e.id===s.exam));const completed=sessions.filter(s=>s.completed&&s.result);const agenda=readList('wecan-agenda').filter(s=>s.done);const minutes=agenda.reduce((n,s)=>n+(Number(s.duration)||60),0);const answered=sessions.reduce((n,s)=>n+Object.keys(s.answers||{}).length,0);const hits=completed.reduce((n,s)=>n+(Number(s.result.hits)||0),0),valid=completed.reduce((n,s)=>n+(Number(s.result.valid)||0),0);return{sessions,completed,minutes,answered,hits,valid,essays:savedEssays()};}
+function localStats(){const sessions=readList('wecan-exam-sessions').filter(s=>exams.some(e=>e.id===s.exam));const completed=sessions.filter(s=>s.completed&&s.result);const agenda=lerAgendaWeCan().filter(s=>s.done);const minutes=lerMinutosEstudadosWeCan();const answered=sessions.reduce((n,s)=>n+Object.keys(s.answers||{}).length,0);const hits=completed.reduce((n,s)=>n+(Number(s.result.hits)||0),0),valid=completed.reduce((n,s)=>n+(Number(s.result.valid)||0),0);return{sessions,completed,minutes,answered,hits,valid,essays:savedEssays()};}
 function statCards(stats){return `<div class="student-stats">${stats.map(([label,value])=>`<article class="panel"><span>${label}</span><strong>${value}</strong></article>`).join('')}</div>`;}
 function studentFrame(route,title,subtitle,content){const p=profileData(),name=studentName();return `<div class="student-shell"><aside class="student-sidebar"><div class="student-identity"><span class="avatar">${esc(name.charAt(0).toUpperCase())}</span><div><strong>${esc(name)} ${esc(p.surname||'')}</strong><small>${activeLocalAccount()?'Perfil de estudante':'Visitante'}</small></div></div><nav aria-label="Menu do estudante">${studentMenu.map(([r,i,t])=>`<a href="#${r}" ${r===route?'aria-current="page"':''}><span aria-hidden="true">${i}</span>${t}</a>`).join('')}<a href="#inicio">↩ Voltar ao início</a>${activeLocalAccount()?`<a href="#estudante" onclick="return sairContaEstudanteWeCan(event)">↪ Sair da conta</a>`:`<a href="#estudante">♙ Tela de login</a>`}</nav></aside><section class="student-content"><p class="breadcrumb"><a href="#inicio">Início</a> / <a href="#painel">Área do estudante</a> / ${title}</p><div class="student-title"><div><h1>${title}</h1><p>${subtitle}</p></div></div>${content}<p class="local-note">A conta utiliza autenticacao online. Os registros de estudo ainda ficam neste navegador.</p></section></div>`;}
 function studentPage(route){const stats=localStats(),p=profileData();
@@ -29,18 +29,175 @@ function studentPage(route){const stats=localStats(),p=profileData();
  if(route==='agenda'){title='Minha agenda';subtitle='Escolha os dias, horários e a duração dos seus estudos.';body=agendaPage();}
  if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
  if(route==='minhas-redacoes'){title='Minhas redações';subtitle='Continue seus textos e revise suas ideias.';body=statCards([['Rascunhos',stats.essays.length],['Em análise',0],['Corrigidas',0]])+`<div class="student-actions"><a class="button" href="#redacao">＋ Escrever nova redação</a></div>`+(stats.essays.length?`<div class="student-results">${stats.essays.map(d=>`<article class="panel"><span class="badge">Rascunho</span><h2>${esc(essayTitle(d.theme))}</h2><p>Salvo em ${dateLabel(d.updated)}</p><a class="button" href="#texto-${esc(d.id)}">Abrir texto →</a></article>`).join('')}</div>`:emptyState('Suas ideias merecem espaço','Você ainda não salvou uma redação. Escolha um tema e comece seu primeiro rascunho.','redacao','Escrever redação'))+`<p class="notice">A correção por IA ainda será integrada. Nenhum texto aparece como corrigido sem avaliação.</p>`;}
- if(route==='progresso'){title='Meu progresso';subtitle='Acompanhe sua evolução e descubra o que revisar.';body=statCards([['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Estudos concluídos',readList('wecan-agenda').filter(s=>s.done).length],['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes?emptyState('Vamos dar o primeiro passo?','Quando você fizer um simulado ou concluir um estudo na agenda, seu progresso aparecerá aqui.'): `<div class="student-two"><section class="panel"><h2>Desempenho por área</h2>${exams.filter(e=>e.id!=='enem').map(e=>{const s=stats.completed.find(s=>s.exam===e.id);return `<div class="performance-row"><span>${e.title.replace('Simulado de ','')}</span>${s?`<progress max="${s.result.valid}" value="${s.result.hits}"></progress><strong>${Math.round(s.result.hits/s.result.valid*100)}%</strong>`:'<small>Ainda não realizado</small>'}</div>`;}).join('')}</section><section class="panel"><h2>Sua meta semanal</h2><p>${Number(p.goal)||5} horas de estudo planejadas por semana.</p><a class="button" href="#agenda">Organizar meus estudos →</a><p>O tempo registrado considera sessões marcadas como concluídas na agenda.</p></section></div>`);}
+ if(route==='progresso'){title='Meu progresso';subtitle='Acompanhe sua evolução e descubra o que revisar.';body=statCards([['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Estudos concluídos',lerAgendaWeCan().filter(s=>s.done).length],['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes?emptyState('Vamos dar o primeiro passo?','Quando você fizer um simulado ou concluir um estudo na agenda, seu progresso aparecerá aqui.'): `<div class="student-two"><section class="panel"><h2>Desempenho por área</h2>${exams.filter(e=>e.id!=='enem').map(e=>{const s=stats.completed.find(s=>s.exam===e.id);return `<div class="performance-row"><span>${e.title.replace('Simulado de ','')}</span>${s?`<progress max="${s.result.valid}" value="${s.result.hits}"></progress><strong>${Math.round(s.result.hits/s.result.valid*100)}%</strong>`:'<small>Ainda não realizado</small>'}</div>`;}).join('')}</section><section class="panel"><h2>Sua meta semanal</h2><p>${Number(p.goal)||5} horas de estudo planejadas por semana.</p><a class="button" href="#agenda">Organizar meus estudos →</a><p>As horas reais serão contabilizadas pelas sessões de estudo.</p></section></div>`);}
  if(route==='configuracoes'){title='Configurações';subtitle='Personalize sua experiência de estudo.';const prefs=localRead('wecan-preferences',{});body=`<form id="preferences-form"><div class="student-two"><section class="panel"><h2>☼ Aparência</h2><label>Tema do site</label><div class="setting-options">${[['light','☼ Claro'],['dark','☾ Escuro'],['system','▣ Sistema']].map(([v,t])=>`<label><input type="radio" name="theme" value="${v}" ${(localStorageSafe('wecan-theme')||'dark')===v?'checked':''}>${t}</label>`).join('')}</div><label for="text-size">Tamanho do texto</label><select name="font" id="text-size"><option value="small" ${prefs?.font==='small'?'selected':''}>Pequena</option><option value="medium" ${!['small','large'].includes(prefs?.font)?'selected':''}>Média</option><option value="large" ${prefs?.font==='large'?'selected':''}>Grande</option></select></section><section class="panel"><h2>Privacidade e preferências</h2><label class="check-row"><input type="checkbox" name="ranking" ${prefs?.ranking?'checked':''}>Participar do ranking quando estiver disponível</label><p>A classificação entre estudantes depende de contas conectadas. Esta opção guarda sua preferência local.</p><a class="text-link" href="#privacidade">Informações de privacidade →</a></section></div><div class="form-actions"><button class="primary">Salvar preferências</button></div><p id="student-status" role="status"></p></form>${accountSettings()}`;}
  if(route.startsWith('texto-')){const draft=stats.essays.find(d=>String(d.id)===route.slice(6));title='Minha redação';subtitle='Seu rascunho salvo.';body=draft?`<section class="panel"><h2>${esc(essayTitle(draft.theme))}</h2><pre class="saved-essay">${esc(draft.text||'')}</pre><a class="button" href="${esc(essayDraftRoute(draft.id))}">Continuar escrevendo →</a></section>`:emptyState('Texto não encontrado','Escolha um dos seus rascunhos salvos.','minhas-redacoes','Ver minhas redações');}
  return studentFrame(route,title,subtitle,body);
 }
 function localStorageSafe(key){try{return wecanStorage.getItem(key);}catch{return null;}}
-function agendaSummary(){const a=readList('wecan-agenda').filter(s=>!s.done).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3);return a.length?a.map(s=>`<p><strong>${esc(s.subject||'Estudo')}</strong> · ${dateLabel(s.date)}</p>`).join(''):'<p>Nenhum estudo agendado. Reserve um horário para começar.</p>';}
-function agendaPage(){const sessions=readList('wecan-agenda').sort((a,b)=>String(a.date).localeCompare(String(b.date)));return `<div class="agenda-layout"><section class="panel"><h2>Seus estudos</h2>${agendaCalendar(sessions)}${sessions.length?sessions.map((s,i)=>`<article class="session-card"><div><h3>${esc(s.subject||'Estudo')}</h3><p>${esc(s.content||'')} · ${dateLabel(s.date)}</p><small>${Number(s.duration)||60} minutos ${s.done?'· Concluído':''}</small></div><div class="session-actions"><button class="outline-button" data-edit-session="${i}">Editar</button><button class="outline-button" data-done-session="${i}">${s.done?'Desmarcar':'Concluir'}</button><button class="outline-button" data-remove-session="${i}" aria-label="Excluir estudo de ${esc(s.subject||'Estudo')}">×</button></div></article>`).join(''):'<p>Você ainda não organizou seus horários. Adicione seu primeiro estudo ao lado.</p>'}</section><form id="student-agenda" class="panel"><h2 id="agenda-form-title">Novo estudo</h2><input type="hidden" name="index" value=""><label for="session-subject">Matéria</label><select name="subject" id="session-subject">${['Português','Inglês','História','Geografia','Biologia','Física','Química','Matemática','Redação','Revisão'].map(s=>`<option>${s}</option>`).join('')}</select><label for="session-content">Conteúdo</label><input name="content" id="session-content" placeholder="Ex.: Função do 2º grau"><label for="session-date">Data e início</label><input name="date" id="session-date" type="datetime-local" required><label for="session-duration">Duração em minutos</label><input name="duration" id="session-duration" type="number" min="10" max="480" step="5" value="60" required><label for="session-notes">Observações</label><textarea name="notes" id="session-notes" rows="3"></textarea><button class="primary">Salvar estudo</button><button type="reset" class="outline-button">Apagar</button><p id="student-status" role="status"></p></form></div>`;}
-function rankingPage(){return `<section class="ranking-page"><p class="breadcrumb"><a href="#inicio">Início</a> / Ranking</p><h1>Ranking dos alunos</h1><p>Cada atividade é um passo a mais na sua preparação.</p><div class="ranking-layout"><div><section class="panel rank-summary">${statCards([['Sua posição','—'],['Seus acertos locais',localStats().hits],['Classificação','Ainda não disponível']])}</section><section class="panel">${emptyState('Uma nova jornada começa aqui','Ainda não há classificação entre alunos. Comece seus estudos; o ranking será conectado às contas reais.','simulados','Praticar agora')}</section></div><aside class="panel"><h2>Continue evoluindo</h2><p>Resolva questões, revise seus erros e mantenha uma rotina possível.</p>${ticks(['Pratique com simulados','Escreva e revise seus textos','Organize sua agenda'])}<a class="button" href="#progresso">Ver meu progresso →</a><p class="local-note">Nenhum nome, pontuação ou posição de outro aluno foi inventado.</p></aside></div></section>`;}
+function agendaSummary(){const a=lerAgendaWeCan().filter(s=>!s.done).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3);return a.length?a.map(s=>`<p><strong>${esc(s.subject||'Estudo')}</strong> · ${dateLabel(s.date)}</p>`).join(''):'<p>Nenhum estudo agendado. Reserve um horário para começar.</p>';}
+function agendaPage(){const sessions=lerAgendaWeCan().sort((a,b)=>String(a.date).localeCompare(String(b.date)));return `<div class="agenda-layout"><section class="panel"><h2>Seus estudos</h2>${agendaCalendar(sessions)}${sessions.length?sessions.map((s,i)=>`<article class="session-card"><div><h3>${esc(s.subject||'Estudo')}</h3><p>${esc(s.content||'')} · ${dateLabel(s.date)}</p><small>${Number(s.duration)||60} minutos planejados ${s.done?'· Concluído':''}${s.status==='em_andamento'?`<br><strong data-wecan-timer="${esc(s.inicioReal)}">00:00:00</strong><br><button type="button" class="outline-button" data-cancel-timer="${i}">Cancelar cronômetro</button>`:''}</small></div><div class="session-actions"><button class="outline-button" data-edit-session="${i}" ${s.status==='em_andamento'?'disabled':''}>Editar</button><button class="outline-button" data-done-session="${i}" ${s.done?'disabled':''}>${s.done?'Concluído':s.status==='em_andamento'?'Finalizar':'Iniciar estudo'}</button><button class="outline-button" data-remove-session="${i}" ${s.status==='em_andamento'?'disabled':''} aria-label="Excluir estudo de ${esc(s.subject||'Estudo')}">×</button></div></article>`).join(''):'<p>Você ainda não organizou seus horários. Adicione seu primeiro estudo ao lado.</p>'}</section><form id="student-agenda" class="panel"><h2 id="agenda-form-title">Novo estudo</h2><input type="hidden" name="index" value=""><label for="session-subject">Matéria</label><select name="subject" id="session-subject">${['Português','Inglês','História','Geografia','Biologia','Física','Química','Matemática','Filosofia','Sociologia','Redação','Revisão'].map(s=>`<option>${s}</option>`).join('')}</select><label for="session-content">Conteúdo</label><input name="content" id="session-content" placeholder="Ex.: Função do 2º grau"><label for="session-date">Data e início</label><input name="date" id="session-date" type="datetime-local" required><label for="session-duration">Duração em minutos</label><input name="duration" id="session-duration" type="number" min="10" max="480" step="5" value="60" required><label for="session-notes">Observações</label><textarea name="notes" id="session-notes" rows="3"></textarea><button class="primary">Salvar estudo</button><button type="reset" class="outline-button">Apagar</button><p id="student-status" role="status"></p></form></div>`;}
+function rankingPage(){
+    return `
+    <section class="ranking-page">
+        <p class="breadcrumb">
+            <a href="#inicio">Início</a> / Ranking
+        </p>
+
+        <h1>🏆 Ranking dos alunos</h1>
+        <p>Cada atividade é um passo a mais na sua preparação.</p>
+
+        <section class="panel rank-summary">
+            <h2>Sua classificação</h2>
+            <strong id="ranking-my-position">Carregando...</strong>
+        </section>
+
+        <section class="panel">
+            <h2>Classificação dos estudantes</h2>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+                <button type="button" class="primary"
+                    data-ranking-period="geral" aria-pressed="true">
+                    Geral
+                </button>
+
+                <button type="button" class="outline-button"
+                    data-ranking-period="semanal" aria-pressed="false">
+                    Semanal
+                </button>
+
+                <button type="button" class="outline-button"
+                    data-ranking-period="mensal" aria-pressed="false">
+                    Mensal
+                </button>
+            </div>
+
+            <p id="ranking-status" role="status">
+                Preparando classificação...
+            </p>
+
+            <div id="ranking-list"></div>
+        </section>
+
+        <aside class="panel">
+            <h2>Continue evoluindo</h2>
+            <p>Resolva questões, revise seus erros e mantenha sua rotina.</p>
+            <a class="button" href="#progresso">Ver meu progresso →</a>
+        </aside>
+    </section>`;
+}
+
+async function carregarRankingWeCan(periodo = 'geral') {
+    const status = document.querySelector('#ranking-status');
+    const lista = document.querySelector('#ranking-list');
+    const posicao = document.querySelector('#ranking-my-position');
+
+    if (!status || !lista) return;
+
+    status.textContent = 'Carregando classificação...';
+    lista.innerHTML = '';
+
+    try {
+        const db = window.wecanSupabase;
+
+        if (!db) {
+            throw new Error('Conexão com Supabase indisponível.');
+        }
+
+        const { data, error } = await db.rpc(
+            'consultar_ranking',
+            { p_periodo: periodo }
+        );
+
+        if (error) throw error;
+
+        const alunos = Array.isArray(data) ? data : [];
+        const meuPerfil = alunos.find(a => a.meu_perfil === true);
+
+        if (posicao) {
+            posicao.textContent = meuPerfil
+                ? `${meuPerfil.posicao}º lugar`
+                : 'Ainda não classificado';
+        }
+
+        if (!alunos.length) {
+            lista.innerHTML = `
+                <p>Nenhum estudante classificado neste período.</p>`;
+            status.textContent = 'Ranking sem participantes.';
+            return;
+        }
+
+        const medalhas = {
+            1: '🥇',
+            2: '🥈',
+            3: '🥉'
+        };
+
+        lista.innerHTML = alunos.map(aluno => {
+            const numero = Number(aluno.posicao) || 0;
+            const horas = Number(aluno.total_horas) || 0;
+            const totalMinutos = Math.floor(Math.max(0, horas) * 60);
+            const horasInteiras = Math.floor(totalMinutos / 60);
+            const minutosRestantes = totalMinutos % 60;
+            const tempoFormatado = `${horasInteiras}h ${minutosRestantes}min`;
+            const nome = esc(String(aluno.nome || 'Estudante'));
+
+            return `
+                <article class="panel"
+                    style="display:flex;align-items:center;gap:14px;
+                    margin-bottom:12px;
+                    border:${aluno.meu_perfil
+                        ? '2px solid var(--accent, #269cf5)'
+                        : '1px solid var(--border, #ddd)'}">
+
+                    <strong style="font-size:22px">
+                        ${medalhas[numero] || '#' + numero}
+                    </strong>
+
+                    <div style="flex:1">
+                        <strong>${nome}</strong>
+                        ${aluno.meu_perfil
+                            ? '<small style="display:block">Você</small>'
+                            : ''}
+                    </div>
+
+                    <strong>${tempoFormatado}</strong>
+                </article>`;
+        }).join('');
+
+        status.textContent =
+            `${alunos.length} estudante(s) na classificação.`;
+
+    } catch (erro) {
+        console.error('Erro no ranking WeCan:', erro);
+        status.textContent =
+            'Não foi possível carregar o ranking. Tente novamente.';
+        lista.innerHTML = '';
+    }
+}
 function applyStudentPreferences(){const p=localRead('wecan-preferences',{});document.documentElement.dataset.textSize=['small','large'].includes(p?.font)?p.font:'medium';}
 applyStudentPreferences();
 function bindStudent(route){
+  // WECAN_RANKING_SUPABASE
+  if (route === 'ranking') {
+    const botoes = document.querySelectorAll('[data-ranking-period]');
+
+    botoes.forEach(botao => {
+      botao.addEventListener('click', () => {
+        botoes.forEach(outro => {
+          const ativo = outro === botao;
+          outro.classList.toggle('primary', ativo);
+          outro.classList.toggle('outline-button', !ativo);
+          outro.setAttribute('aria-pressed', String(ativo));
+        });
+
+        carregarRankingWeCan(botao.dataset.rankingPeriod);
+      });
+    });
+
+    carregarRankingWeCan('geral');
+  }
+
  document.body.classList.toggle('student-route',isStudentRoute(route));
  const headerAccount=document.querySelector('header .account');if(headerAccount){headerAccount.href=activeLocalAccount()?'#painel':'#estudante';const span=headerAccount.querySelector('span');if(span)span.textContent=activeLocalAccount()?studentName():'Área do estudante';}
 
@@ -106,21 +263,129 @@ function bindStudent(route){
  document.querySelector('#previous-week')?.addEventListener('click',()=>{agendaWeekOffset--;render();});
  document.querySelector('#next-week')?.addEventListener('click',()=>{agendaWeekOffset++;render();});
  document.querySelectorAll('[data-new-session-date]').forEach(b=>b.addEventListener('click',()=>{const form=document.querySelector('#student-agenda');form.reset();form.elements.date.value=b.dataset.newSessionDate+'T14:00';document.querySelector('#agenda-form-title').textContent='Novo estudo';form.scrollIntoView({behavior:'smooth',block:'center'});form.elements.content.focus();}));
- const sortedAgenda=()=>readList('wecan-agenda').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const sortedAgenda=()=>lerAgendaWeCan().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ sincronizarAgendaWeCan();
  const refresh=()=>{render();main.focus();};
- document.querySelector('#student-agenda')?.addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget,v=Object.fromEntries(new FormData(form)),sessions=sortedAgenda();const record={subject:v.subject,content:v.content,date:v.date,duration:Number(v.duration),notes:v.notes,done:false};if(v.index!==''){const index=Number(v.index);record.done=Boolean(sessions[index]?.done);sessions[index]=record;}else sessions.push(record);if(localWrite('wecan-agenda',sessions))refresh();else document.querySelector('#student-status').textContent='Não foi possível salvar seu estudo.';});
+ document.querySelector('#student-agenda')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const form=e.currentTarget;
+    const v=Object.fromEntries(new FormData(form));
+    const anterior=v.index!==''?sortedAgenda()[Number(v.index)]:null;
+
+    await executarAgendaWeCan(async(usuario,db)=>{
+        const disciplinas={
+            'Português':1,'Matemática':2,'Inglês':3,
+            'História':4,'Geografia':5,'Filosofia':6,
+            'Sociologia':7,'Biologia':8,'Química':9,'Física':10
+        };
+
+        const disciplina=disciplinas[v.subject]||null;
+        const conteudo=v.content.trim()||v.subject;
+
+        const registro={
+            usuario_id:usuario,
+            disciplina_id:disciplina,
+            titulo:disciplina?conteudo:`${v.subject}: ${conteudo}`,
+            descricao:v.notes||null,
+            data_estudo:v.date.slice(0,10),
+            horario:v.date.slice(11,16),
+            minutos_planejados:Number(v.duration)
+        };
+
+        if(v.index!==''&&!anterior)
+            throw new Error('Estudo nao encontrado.');
+
+        if(anterior?.done || anterior?.status==="em_andamento")
+            throw new Error('Este estudo ja foi concluido.');
+
+        const resposta=anterior
+            ?await db.from('agenda_estudos').update(registro)
+                .eq('id',anterior.id).eq('usuario_id',usuario)
+                .select('id').single()
+            :await db.from('agenda_estudos').insert({
+                ...registro,status:'pendente'
+            }).select('id').single();
+
+        if(resposta.error) throw resposta.error;
+    });
+ });
  document.querySelectorAll('[data-edit-session]').forEach(button=>button.addEventListener('click',()=>{const i=Number(button.dataset.editSession),s=sortedAgenda()[i],form=document.querySelector('#student-agenda');for(const k of ['subject','content','date','duration','notes'])form.elements[k].value=s[k]??(k==='duration'?60:'');form.elements.index.value=i;document.querySelector('#agenda-form-title').textContent='Editar estudo';form.scrollIntoView({behavior:'smooth',block:'center'});form.elements.content.focus();}));
- document.querySelectorAll('[data-done-session],[data-remove-session]').forEach(button=>button.addEventListener('click',()=>{const sessions=sortedAgenda();if(button.dataset.doneSession!==undefined){const i=Number(button.dataset.doneSession);sessions[i].done=!sessions[i].done;}else sessions.splice(Number(button.dataset.removeSession),1);if(localWrite('wecan-agenda',sessions))refresh();}));
+ document.querySelectorAll('[data-done-session],[data-remove-session]').forEach(button=>button.addEventListener('click',async()=>{
+    const concluir=button.dataset.doneSession!==undefined;
+    const indice=Number(concluir?button.dataset.doneSession:button.dataset.removeSession);
+    const estudo=sortedAgenda()[indice];
+
+    if(!estudo)return;
+
+    if(!concluir&&!confirm('Deseja excluir este estudo?'))return;
+
+    await executarAgendaWeCan(async(usuario,db)=>{
+        const sessoes=await db.from('sessoes_estudo')
+            .select('id').eq('agenda_id',estudo.id)
+            .eq('usuario_id',usuario).limit(1);
+
+        if(sessoes.error)throw sessoes.error;
+
+        if(sessoes.data.length)
+            throw new Error('Este estudo possui horas registradas e nao pode ser alterado por este botao.');
+
+        if(concluir){
+    if(estudo.done)return;
+
+    const acao=estudo.status==='em_andamento'
+        ?'finalizar':'iniciar';
+
+    const resposta=await db.rpc('controlar_estudo',{
+        p_agenda_id:estudo.id,
+        p_acao:acao
+    });
+
+    if(resposta.error)throw resposta.error;
+ }else{
+    if(estudo.status==='em_andamento')
+        throw new Error('Cancele o cronometro primeiro.');
+
+    const resposta=await db.from('agenda_estudos')
+        .delete()
+        .eq('id',estudo.id)
+        .eq('usuario_id',usuario)
+        .select('id').single();
+
+    if(resposta.error)throw resposta.error;
+ }
+    });
+ }));
  document.querySelector('#preferences-form')?.addEventListener('submit',e=>{e.preventDefault();const v=new FormData(e.currentTarget),theme=v.get('theme')||'dark';const themeSaved=changeTheme(theme);const ok=localWrite('wecan-preferences',{font:v.get('font'),ranking:v.get('ranking')==='on'});applyStudentPreferences();document.querySelector('#student-status').textContent=ok&&themeSaved?'Preferências salvas.':'Não foi possível salvar todas as preferências neste navegador.';});
  document.querySelectorAll('#preferences-form input[name="theme"]').forEach(input=>input.addEventListener('change',()=>{
    const saved=changeTheme(input.value);
    document.querySelector('#student-status').textContent=saved?'Tema atualizado.':'Tema atualizado para esta visita.';
  }));
  document.querySelector('#text-size')?.addEventListener('change',event=>{document.documentElement.dataset.textSize=event.currentTarget.value;});
+ document.querySelectorAll('[data-cancel-timer]').forEach(button=>{
+    button.addEventListener('click',async()=>{
+        const estudo=sortedAgenda()[Number(button.dataset.cancelTimer)];
+
+        if(!estudo)return;
+
+        if(!confirm('Cancelar o cronometro sem registrar horas?'))return;
+
+        await executarAgendaWeCan(async(usuario,db)=>{
+            const {error}=await db.rpc('controlar_estudo',{
+                p_agenda_id:estudo.id,
+                p_acao:'cancelar'
+            });
+
+            if(error)throw error;
+        });
+    });
+ });
+
+ atualizarCronometrosWeCan();
+
  bindAccountSettings();
  const examForm=document.querySelector('#official-exam');if(examForm&&examForm.dataset.native!=='true'){const id=examForm.dataset.exam;const s=readList('wecan-exam-sessions').find(s=>s.exam===id);if(s){Object.entries(s.answers||{}).forEach(([key,value])=>{if(/^q\d+$/.test(key)&&/^[ABCDE]$/.test(value)){const input=examForm.querySelector(`input[name="${key}"][value="${value}"]`);if(input)input.checked=true;}});const lang=document.querySelector('#exam-language');if(lang)lang.value=s.language==='es'?'es':'en';}const saveExam=completed=>{const answers=Object.fromEntries(new FormData(examForm)),language=document.querySelector('#exam-language')?.value||'en',exam=exams.find(e=>e.id===id),list=readList('wecan-exam-sessions').filter(s=>s.exam!==id);list.push({exam:id,answers,language,completed,updated:new Date().toISOString(),result:completed?gradeExam(exam,answers,language):null});localWrite('wecan-exam-sessions',list);};examForm.addEventListener('change',()=>saveExam(false));document.querySelector('#exam-language')?.addEventListener('change',()=>saveExam(false));examForm.addEventListener('submit',()=>saveExam(true));}
 }
-function agendaCalendar(sessions){const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7)+agendaWeekOffset*7);const days=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return d;});const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return `<div class="week-toolbar"><button class="outline-button" id="previous-week" aria-label="Semana anterior">←</button><h3>${days[0].toLocaleDateString('pt-BR')} – ${days[6].toLocaleDateString('pt-BR')}</h3><button class="outline-button" id="next-week" aria-label="Próxima semana">→</button></div><div class="calendar-scroll"><div class="calendar-week">${days.map(d=>`<div class="calendar-day"><b>${d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</b>${sessions.map((s,i)=>String(s.date).startsWith(iso(d))?`<button class="calendar-event" data-edit-session="${i}"><span>${esc(String(s.date).slice(11,16))} · ${Number(s.duration)||60}min</span><strong>${esc(s.subject||'Estudo')}</strong>${s.done?'✓ Concluído':''}</button>`:'').join('')}<button class="calendar-add" data-new-session-date="${iso(d)}" aria-label="Adicionar estudo em ${iso(d)}">＋</button></div>`).join('')}</div></div>`;}
+function agendaCalendar(sessions){const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7)+agendaWeekOffset*7);const days=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return d;});const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return `<div class="week-toolbar"><button class="outline-button" id="previous-week" aria-label="Semana anterior">←</button><h3>${days[0].toLocaleDateString('pt-BR')} – ${days[6].toLocaleDateString('pt-BR')}</h3><button class="outline-button" id="next-week" aria-label="Próxima semana">→</button></div><div class="calendar-scroll"><div class="calendar-week">${days.map(d=>`<div class="calendar-day"><b>${d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</b>${sessions.map((s,i)=>String(s.date).startsWith(iso(d))?`<button class="calendar-event" data-edit-session="${i}" ${s.status==='em_andamento'?'disabled':''}><span>${esc(String(s.date).slice(11,16))} · ${Number(s.duration)||60}min</span><strong>${esc(s.subject||'Estudo')}</strong>${s.done?'✓ Concluído':''}</button>`:'').join('')}<button class="calendar-add" data-new-session-date="${iso(d)}" aria-label="Adicionar estudo em ${iso(d)}">＋</button></div>`).join('')}</div></div>`;}
 
 
 
@@ -154,4 +419,191 @@ function sairContaEstudanteWeCan(event){
   })();
 
   return false;
+}
+
+
+// WECAN_AGENDA_SUPABASE
+let agendaBancoWeCan = [];
+let agendaUsuarioWeCan = null;
+
+async function carregarAgendaWeCan() {
+    const db = window.wecanSupabase;
+    const usuario = wecanUser?.id;
+
+    if (!db || !usuario) {
+        agendaBancoWeCan = [];
+        agendaUsuarioWeCan = null;
+        return [];
+    }
+
+    const { data, error } = await db
+        .from('agenda_estudos')
+        .select('*, disciplinas(nome)')
+        .eq('usuario_id', usuario)
+        .order('data_estudo')
+        .order('horario')
+        .order('id');
+
+    if (error) throw error;
+
+    if (wecanUser?.id !== usuario) return [];
+
+    agendaBancoWeCan = data.map(item => ({
+        id: item.id,
+        subject: item.disciplinas?.nome === 'Língua Portuguesa'
+            ? 'Português'
+            : item.disciplinas?.nome || (item.titulo.startsWith('Redação: ')?'Redação':'Revisão'),
+        content: item.disciplina_id ? item.titulo : item.titulo.replace(/^(Redação|Revisão): /,' ' ).trim(),
+        date: item.data_estudo + 'T' +
+            (item.horario || '00:00').slice(0, 5),
+        duration: item.minutos_planejados,
+        notes: item.descricao || '',
+        done: item.status === 'concluido',
+        inicioReal: item.inicio_real, status: item.status
+    }));
+
+    await carregarHorasWeCan(usuario);
+    if(wecanUser?.id !== usuario)return [];
+    agendaUsuarioWeCan = usuario;
+
+    return agendaBancoWeCan;
+}
+
+
+// WECAN_AGENDA_EVENTOS
+let agendaCarregandoWeCan=false;
+let agendaOcupadaWeCan=false;
+
+function lerAgendaWeCan(){
+    return wecanUser?.id && agendaUsuarioWeCan===wecanUser.id
+        ? [...agendaBancoWeCan] : [];
+}
+
+function statusAgendaWeCan(mensagem){
+    const elemento=document.querySelector('#student-status');
+    if(elemento)elemento.textContent=mensagem;
+    else console.log(mensagem);
+}
+
+async function sincronizarAgendaWeCan(){
+    const usuario=wecanUser?.id;
+
+    if(!usuario||agendaCarregandoWeCan||
+       agendaUsuarioWeCan===usuario)return;
+
+    agendaCarregandoWeCan=true;
+
+    try{
+        await carregarAgendaWeCan();
+
+        if(wecanUser?.id===usuario)render();
+    }catch(error){
+        console.error(error);
+        statusAgendaWeCan('Nao foi possivel carregar a agenda.');
+    }finally{
+        agendaCarregandoWeCan=false;
+    }
+}
+
+async function executarAgendaWeCan(operacao){
+    const usuario=wecanUser?.id;
+    const db=window.wecanSupabase;
+
+    if(!usuario||!db){
+        alert('Entre na sua conta para organizar seus estudos.');
+        return;
+    }
+
+    if(agendaOcupadaWeCan)return;
+
+    agendaOcupadaWeCan=true;
+
+    try{
+        await operacao(usuario,db);
+        await carregarAgendaWeCan();
+
+        if(wecanUser?.id===usuario){
+            render();
+            statusAgendaWeCan('Agenda atualizada com sucesso!');
+        }
+    }catch(error){
+        console.error(error);
+        statusAgendaWeCan(error.message||'Erro ao atualizar agenda.');
+    }finally{
+        agendaOcupadaWeCan=false;
+    }
+}
+
+
+// WECAN_CRONOMETRO
+function atualizarCronometrosWeCan(){
+    document.querySelectorAll('[data-wecan-timer]').forEach(el=>{
+        const inicio=Date.parse(el.dataset.wecanTimer);
+
+        if(!Number.isFinite(inicio))return;
+
+        const segundos=Math.max(
+            0,Math.floor((Date.now()-inicio)/1000)
+        );
+
+        const horas=Math.floor(segundos/3600);
+        const minutos=Math.floor(segundos%3600/60);
+        const resto=segundos%60;
+
+        el.textContent=[horas,minutos,resto]
+            .map(n=>String(n).padStart(2,'0'))
+            .join(':');
+    });
+}
+
+setInterval(atualizarCronometrosWeCan,1000);
+
+
+// WECAN_HORAS_REAIS
+let horasUsuarioWeCan=null;
+let segundosEstudadosWeCan=0;
+
+async function carregarHorasWeCan(usuario){
+    const db=window.wecanSupabase;
+    let segundos=0;
+    let pagina=0;
+    const limite=500;
+
+    while(true){
+        const {data,error}=await db
+            .from('sessoes_estudo')
+            .select('id,inicio,fim')
+            .eq('usuario_id',usuario)
+            .order('id')
+            .range(pagina*limite,(pagina+1)*limite-1);
+
+        if(error)throw error;
+
+        for(const sessao of data){
+            const duracao=(
+                Date.parse(sessao.fim)-
+                Date.parse(sessao.inicio)
+            )/1000;
+
+            if(Number.isFinite(duracao)&&duracao>0){
+                segundos+=duracao;
+            }
+        }
+
+        if(data.length<limite)break;
+
+        pagina++;
+    }
+
+    if(wecanUser?.id!==usuario)return;
+
+    horasUsuarioWeCan=usuario;
+    segundosEstudadosWeCan=segundos;
+}
+
+function lerMinutosEstudadosWeCan(){
+    if(!wecanUser?.id||
+       horasUsuarioWeCan!==wecanUser.id)return 0;
+
+    return Math.floor(segundosEstudadosWeCan/60);
 }
