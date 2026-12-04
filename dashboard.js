@@ -1,4 +1,4 @@
-// Tema global: funciona em todas as telas e preserva a escolha no navegador.
+﻿// Tema global: funciona em todas as telas e preserva a escolha no navegador.
 const themeButton = document.querySelector('#theme-toggle');
 function syncThemeButton(){
   const isLight = document.documentElement.dataset.theme === 'light';
@@ -53,12 +53,23 @@ function dashboardHome(){
   <div class="dashboard-columns"><div class="main-column"><section class="panel support-panel"><h2>Conte com apoio para aprender</h2><p>Conheça os espaços de apoio planejados para o WeCan.</p><div class="support-grid"><article class="practice-card"><div class="mini-head"><span class="app-icon green">${dashboardIcon('chat')}</span><div><h3>Professores no WhatsApp</h3><p>Apoio e troca de conhecimentos.</p></div></div><a class="button" href="#professores">Ver grupo →</a></article><article class="practice-card"><div class="mini-head"><span class="app-icon orange">${dashboardIcon('trophy')}</span><div><h3>Ranking dos alunos</h3><p>Acompanhe sua evolução.</p></div></div><p class="coming">Disponível após integrar contas</p><a class="button" href="#ranking">Ver ranking →</a></article></div></section>
   <section class="panel"><h2>Pratique e evolua para o ENEM</h2><p>Simulados e redação para avançar na sua preparação.</p><div class="practice-grid">${practiceCard('Simulados','Comece com questões e confira seus acertos.','chat','simulados',['Provas do ENEM e da UNESP','Correção por questão','Resultado ao finalizar'],'Praticar agora')}${practiceCard('Redação','Organize suas ideias em um espaço para escrever.','edit','redacao',['Tema de prática','Contador de palavras','Rascunho salvo neste navegador'],'Começar a escrever')}</div></section>
   <section class="panel disciplines-panel"><div class="panel-title"><div><h2>Explore por disciplina</h2><p>Escolha uma matéria e comece a aprender.</p></div><a class="outline-link" href="#aulas">Ver todas as disciplinas →</a></div><div class="dash-disciplines">${ordered.map(([key,discipline])=>`<a class="dash-discipline" href="#area-${key}"><span class="app-icon ${discipline.tone}">${subjectIcon(discipline.icon)}</span><h3>${discipline.title}</h3><span>Explorar conteúdos →</span></a>`).join('')}</div></section></div>
-  <aside class="side-column" aria-label="Organização de estudos"><section class="panel"><h2 class="side-title">${dashboardIcon('chart')}Sua jornada de estudos</h2><div class="inset streak"><strong>🔥 Um passo por dia</strong><p>O acompanhamento da sequência será conectado à sua conta.</p><div class="week" aria-label="Dias da semana">${['S','T','Q','Q','S','S','D'].map(d=>`<span><i></i>${d}</span>`).join('')}</div></div></section>
+  <aside class="side-column" aria-label="Organização de estudos"><section class="panel"><h2 class="side-title">${dashboardIcon('chart')}Sua jornada de estudos</h2><div class="inset streak" id="wecan-streak" aria-live="polite">
+<strong>🔥 Um passo por dia</strong>
+<p id="streak-message">Carregando sua sequência...</p>
+<div class="streak-summary">
+<span><b id="streak-current">0</b> dias seguidos</span>
+<span>Recorde: <b id="streak-best">0</b></span>
+</div>
+<div class="week" id="streak-week" aria-label="Dias da semana">
+${['S','T','Q','Q','S','S','D'].map((d,i)=>`<span data-week-day="${i}"><i></i>${d}</span>`).join('')}
+</div>
+</div></section>
   <section class="panel"><h2 class="side-title">${dashboardIcon('calendar')}Agenda de estudos</h2><div class="inset"><h3>Sua próxima sessão</h3><div id="agenda-list"></div><form id="agenda-form"><label for="agenda-subject">Matéria</label><select id="agenda-subject">${ordered.map(([,discipline])=>`<option>${discipline.title}</option>`).join('')}</select><label for="agenda-date">Dia e horário</label><input id="agenda-date" type="datetime-local" required><button class="primary">＋ Adicionar à agenda</button></form><p id="agenda-status" role="status"></p><small>Agenda salva apenas neste navegador.</small></div></section>
   <section class="panel"><h2 class="side-title">${dashboardIcon('target')}Desafio semanal</h2><div class="inset"><h3>Comece praticando</h3><p>Resolva o minissimulado e descubra o que você já sabe.</p><a class="button" href="#simulados">Resolver questões →</a></div></section>
   <section class="panel tip-panel"><h2 class="side-title">${dashboardIcon('bulb')}Dica da semana</h2><div class="inset"><blockquote>“A disciplina de hoje constrói a aprovação de amanhã.”</blockquote>${capArt()}</div></section></aside></div></div>`;
 }
 function bindDashboard(){
+  carregarFoguinhoWeCan();
   const list=document.querySelector('#agenda-list');
   if(list){
     let sessions=[];try{const saved=JSON.parse(wecanStorage.getItem('wecan-agenda')||'[]');if(Array.isArray(saved))sessions=saved.filter(s=>s&&typeof s.subject==='string'&&typeof s.date==='string'&&!isNaN(new Date(s.date))).slice(0,20);}catch{}
@@ -67,3 +78,156 @@ function bindDashboard(){
     draw();document.querySelector('#agenda-form').addEventListener('submit',e=>{e.preventDefault();if(sessions.length>=20){document.querySelector('#agenda-status').textContent='Limite de 20 sessões. Remova uma para adicionar outra.';return;}sessions.push({subject:document.querySelector('#agenda-subject').value,date:document.querySelector('#agenda-date').value});sessions.sort((a,b)=>a.date.localeCompare(b.date));persist();draw();});
   }
 }
+
+
+async function carregarFoguinhoWeCan() {
+    const cartao = document.querySelector('#wecan-streak');
+    if (!cartao) return;
+
+    const mensagem = cartao.querySelector('#streak-message');
+    const atualEl = cartao.querySelector('#streak-current');
+    const melhorEl = cartao.querySelector('#streak-best');
+    const semana = cartao.querySelector('#streak-week');
+
+    const usuario = wecanUser?.id;
+    const db = window.wecanSupabase;
+
+    if (!usuario || !db) {
+        mensagem.textContent = 'Entre na sua conta para acompanhar sua sequência.';
+        return;
+    }
+
+    try {
+        const registros = [];
+        const limite = 500;
+
+        for (let pagina = 0; ; pagina++) {
+            const { data, error } = await db
+                .from('sessoes_estudo')
+                .select('inicio,fim')
+                .eq('usuario_id', usuario)
+                .not('fim', 'is', null)
+                .order('inicio', { ascending: true })
+                .range(pagina * limite, (pagina + 1) * limite - 1);
+
+            if (error) throw error;
+
+            registros.push(...(data || []));
+
+            if (!data || data.length < limite) break;
+        }
+
+        if (wecanUser?.id !== usuario) return;
+
+        const chaveData = data => [
+            data.getFullYear(),
+            String(data.getMonth() + 1).padStart(2, '0'),
+            String(data.getDate()).padStart(2, '0')
+        ].join('-');
+
+        const diasEstudados = new Set();
+
+        registros.forEach(sessao => {
+            const inicio = new Date(sessao.inicio);
+            const fim = new Date(sessao.fim);
+
+            if (
+                Number.isFinite(inicio.getTime()) &&
+                Number.isFinite(fim.getTime()) &&
+                fim > inicio &&
+                fim <= new Date()
+            ) {
+                diasEstudados.add(chaveData(inicio));
+            }
+        });
+
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        const ontem = new Date(hoje);
+        ontem.setDate(ontem.getDate() - 1);
+
+        let cursor = diasEstudados.has(chaveData(hoje))
+            ? new Date(hoje)
+            : diasEstudados.has(chaveData(ontem))
+                ? new Date(ontem)
+                : null;
+
+        let sequencia = 0;
+
+        while (cursor && diasEstudados.has(chaveData(cursor))) {
+            sequencia++;
+            cursor.setDate(cursor.getDate() - 1);
+        }
+
+        let recorde = 0;
+        let sequenciaHistorica = 0;
+        let anterior = null;
+
+        [...diasEstudados].sort().forEach(chave => {
+            const [ano, mes, dia] = chave.split('-').map(Number);
+            const data = new Date(ano, mes - 1, dia);
+
+            if (anterior) {
+                const seguinte = new Date(anterior);
+                seguinte.setDate(seguinte.getDate() + 1);
+
+                sequenciaHistorica =
+                    chaveData(seguinte) === chave
+                        ? sequenciaHistorica + 1
+                        : 1;
+            } else {
+                sequenciaHistorica = 1;
+            }
+
+            recorde = Math.max(recorde, sequenciaHistorica);
+            anterior = data;
+        });
+
+        atualEl.textContent = sequencia;
+        melhorEl.textContent = recorde;
+
+        const inicioSemana = new Date(hoje);
+        inicioSemana.setDate(
+            hoje.getDate() - ((hoje.getDay() + 6) % 7)
+        );
+
+        semana.querySelectorAll('[data-week-day]').forEach(elemento => {
+            const indice = Number(elemento.dataset.weekDay);
+            const dia = new Date(inicioSemana);
+
+            dia.setDate(inicioSemana.getDate() + indice);
+
+            const estudou = diasEstudados.has(chaveData(dia));
+
+            elemento.classList.toggle('is-studied', estudou);
+
+            elemento.title =
+                `${dia.toLocaleDateString('pt-BR')}: ` +
+                (estudou ? 'Estudo registrado' : 'Sem estudo registrado');
+
+            elemento.setAttribute(
+                'aria-label',
+                `${dia.toLocaleDateString('pt-BR', { weekday: 'long' })}: ` +
+                (estudou ? 'Estudou' : 'Não estudou')
+            );
+        });
+
+        const estudouHoje = diasEstudados.has(chaveData(hoje));
+
+        if (!diasEstudados.size) {
+            mensagem.textContent = 'Registre seu primeiro estudo para acender o foguinho!';
+        } else if (estudouHoje) {
+            mensagem.textContent = 'Você estudou hoje! Continue mantendo o ritmo.';
+        } else if (sequencia > 0) {
+            mensagem.textContent = 'Sua sequência está ativa. Estude hoje para mantê-la!';
+        } else {
+            mensagem.textContent = 'Sua sequência anterior foi interrompida. Vamos começar outra!';
+        }
+
+    } catch (error) {
+        console.error('Erro ao carregar foguinho WeCan:', error);
+        mensagem.textContent = 'Não foi possível carregar sua sequência agora.';
+    }
+}
+

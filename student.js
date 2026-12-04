@@ -25,7 +25,24 @@ function studentPage(route){const stats=localStats(),p=profileData();
  if(route==='ranking')return rankingPage();
  let title='',subtitle='',body='';
  if(route==='painel'){title=`Olá, ${esc(studentName())}!`;subtitle='Seu futuro começa com o que você aprende hoje.';body=statCards([['Tempo de estudo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Questões respondidas',stats.answered],['Simulados concluídos',stats.completed.length],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes&&!stats.essays.length?emptyState('Sua jornada começa agora!','Você ainda não registrou atividades. Escolha uma disciplina, faça seu primeiro simulado ou escreva uma redação.'): `<section class="panel"><h2>Continue evoluindo</h2><p>Cada atividade ajuda você a descobrir o que revisar.</p><a class="button" href="#meus-simulados">Ver meus simulados →</a></section>`)+`<div class="student-two"><section class="panel"><h2>Sua agenda</h2>${agendaSummary()}<a class="button" href="#agenda">Abrir minha agenda →</a></section><section class="panel"><h2>Precisa de apoio?</h2><p>Organize suas dúvidas e dê o próximo passo.</p><a class="button" href="#professores">Ver grupo de professores →</a></section></div>`;}
- if(route==='perfil'){title='Meu perfil';subtitle='Mantenha seus dados e objetivos de estudo atualizados.';body=`<form id="profile-form" class="panel"><div class="profile-avatar"><span class="avatar large">${esc(studentName().charAt(0).toUpperCase())}</span><div><h2>Seu perfil no WeCan</h2><p>Personalize seus objetivos de estudo.</p></div></div><h2>Dados pessoais</h2><div class="field-grid">${[['name','Nome','text'],['surname','Sobrenome','text'],['email','E-mail do perfil','email'],['city','Cidade / Estado','text'],['course','Curso de interesse','text']].map(([key,label,type])=>`<div><label for="profile-${key}">${label}</label><input id="profile-${key}" name="${key}" type="${type}" value="${esc(p[key]||'')}" ${key==='name'?'required':''}></div>`).join('')}<div><label for="profile-goal">Meta semanal de estudo (horas)</label><input id="profile-goal" name="goal" type="number" min="1" max="80" value="${Number(p.goal)||5}" required></div></div><div class="form-actions"><button type="reset" class="outline-button">Cancelar</button><button class="primary">Salvar alterações</button></div><p id="student-status" role="status"></p></form>`;}
+ if(route==='perfil'){title='Meu perfil';subtitle='Mantenha seus dados e objetivos de estudo atualizados.';body=`<div id="wecan-streak"
+     class="study-streak-mini"
+     title="Dias consecutivos de estudo"
+     aria-label="Sequência de estudos"
+     style="display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:10px 17px;margin-bottom:16px;border:1px solid rgba(249,115,22,.35);border-radius:15px;background:rgba(249,115,22,.09);box-shadow:0 4px 14px rgba(249,115,22,.08);">
+
+    <span aria-hidden="true" style="font-size:27px;line-height:1">🔥</span>
+
+    <strong id="streak-current"
+            style="font-size:24px;font-weight:800;line-height:1">
+        0
+    </strong>
+
+    <span id="streak-message" hidden></span>
+    <span id="streak-best" hidden>0</span>
+    <div id="streak-week" hidden></div>
+</div>
+<form id="profile-form" class="panel"><div class="profile-avatar"><span class="avatar large">${esc(studentName().charAt(0).toUpperCase())}</span><div><h2>Seu perfil no WeCan</h2><p>Personalize seus objetivos de estudo.</p></div></div><h2>Dados pessoais</h2><div class="field-grid">${[['name','Nome','text'],['surname','Sobrenome','text'],['email','E-mail do perfil','email'],['city','Cidade / Estado','text'],['course','Curso de interesse','text']].map(([key,label,type])=>`<div><label for="profile-${key}">${label}</label><input id="profile-${key}" name="${key}" type="${type}" value="${esc(p[key]||'')}" ${key==='name'?'required':''}></div>`).join('')}<div><label for="profile-goal">Meta semanal de estudo (horas)</label><input id="profile-goal" name="goal" type="number" min="1" max="80" value="${Number(p.goal)||5}" required></div></div><div class="form-actions"><button type="reset" class="outline-button">Cancelar</button><button class="primary">Salvar alterações</button></div><p id="student-status" role="status"></p></form>`;}
  if(route==='agenda'){title='Minha agenda';subtitle='Escolha os dias, horários e a duração dos seus estudos.';body=agendaPage();}
  if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
  if(route==='minhas-redacoes'){title='Minhas redações';subtitle='Continue seus textos e revise suas ideias.';body=statCards([['Rascunhos',stats.essays.length],['Em análise',0],['Corrigidas',0]])+`<div class="student-actions"><a class="button" href="#redacao">＋ Escrever nova redação</a></div>`+(stats.essays.length?`<div class="student-results">${stats.essays.map(d=>`<article class="panel"><span class="badge">Rascunho</span><h2>${esc(essayTitle(d.theme))}</h2><p>Salvo em ${dateLabel(d.updated)}</p><a class="button" href="#texto-${esc(d.id)}">Abrir texto →</a></article>`).join('')}</div>`:emptyState('Suas ideias merecem espaço','Você ainda não salvou uma redação. Escolha um tema e comece seu primeiro rascunho.','redacao','Escrever redação'))+`<p class="notice">A correção por IA ainda será integrada. Nenhum texto aparece como corrigido sem avaliação.</p>`;}
@@ -178,6 +195,11 @@ async function carregarRankingWeCan(periodo = 'geral') {
 function applyStudentPreferences(){const p=localRead('wecan-preferences',{});document.documentElement.dataset.textSize=['small','large'].includes(p?.font)?p.font:'medium';}
 applyStudentPreferences();
 function bindStudent(route){
+  // WECAN_FOGUINHO_PERFIL
+  if (route === 'perfil' && typeof carregarFoguinhoWeCan === 'function') {
+    carregarFoguinhoWeCan();
+  }
+
   // WECAN_RANKING_SUPABASE
   if (route === 'ranking') {
     const botoes = document.querySelectorAll('[data-ranking-period]');
@@ -354,6 +376,11 @@ function bindStudent(route){
     });
 
     if(resposta.error)throw resposta.error;
+        // WECAN_ATUALIZA_FOGUINHO_AO_FINALIZAR
+        if (acao === 'finalizar' &&
+            typeof carregarFoguinhoWeCan === 'function') {
+            await carregarFoguinhoWeCan();
+        }
  }else{
     if(estudo.status==='em_andamento')
         throw new Error('Cancele o cronometro primeiro.');

@@ -1,4 +1,4 @@
-/* Tokens de tema: todos os painéis usam as mesmas variáveis. */
+﻿/* Tokens de tema: todos os painéis usam as mesmas variáveis. */
 :root,[data-theme="dark"]{color-scheme:dark;--bg:#050d15;--surface:#0b1825;--inset:#0d1c2d;--border:#234461;--text:#f4f7ff;--secondary:#b4c7dc;--accent:#38bfff;--blue:#0665ff;--shadow:0 12px 32px #0002;--hero-base:#071c4c;--hero-text:#fff;--hero-soft:#dceaff}
 [data-theme="light"] {
   color-scheme: light;
@@ -24,3 +24,43 @@ html{background:var(--bg)}body{background:var(--bg);color:var(--text)}body,p,a,b
 @media(max-width:760px){header{gap:12px;padding:12px 18px;min-height:72px}.brand-name{font-size:1.8125rem}nav{order:6;width:100%;gap:0}.theme-toggle{margin-left:0}.theme-toggle span{width:27px;height:27px;font-size:1.3125rem}.account{padding:8px}.account svg{width:19px}.dashboard{padding:0 10px 15px}.dash-hero{padding:27px 20px 15px}.hero-title h1{font-size:2.6875rem;letter-spacing:-1.5px;max-width:90%}.hero-title p{max-width:78%;font-size:0.875rem;margin-bottom:25px}.dash-hero>.cap-art{opacity:.3;right:-40px;top:15px;width:55%;height:190px;z-index:-1}.college-box{padding:14px}.college-box h2{font-size:1.1875rem;margin-bottom:15px}.college-box form{grid-template-columns:1fr;gap:10px}.college-box label{margin-bottom:5px}.college-box .primary{margin-top:0;min-height:42px}.college-status{margin-top:8px}.dashboard-columns{grid-template-columns:1fr}.dash-disciplines{grid-template-columns:repeat(4,minmax(0,1fr))}.dash-discipline{padding:13px 4px}.dash-discipline h3{font-size:0.75rem}.dash-discipline>span:last-child{font-size:0.5625rem}.app-icon{width:44px;height:44px}.panel h2{font-size:1.3125rem}.panel-title{flex-direction:row}.outline-link{padding:5px 6px}.practice-grid{grid-template-columns:1fr 1fr}.mini-head h3{font-size:0.875rem}.mini-head p{font-size:0.6875rem}.benefits{font-size:0.625rem}.button{font-size:0.6875rem;padding:10px 8px}.support-grid{grid-template-columns:1fr}.support-grid .practice-card{padding:14px}.side-column{grid-template-columns:1fr 1fr}.side-column>.panel{min-width:0}.side-title{font-size:0.875rem!important;gap:7px}.streak>strong{font-size:1.0625rem}.week i{width:16px;height:16px}.week{gap:2px}.week span{font-size:0.5625rem}.inset{padding:10px}.tip-panel blockquote{max-width:100%}.tip-panel .cap-art{opacity:.15}.inset .button{font-size:0.6875rem}.side-column .panel:nth-child(2){grid-row:span 3}}
 @media(max-width:420px){.hero-title h1{font-size:2.25rem}.hero-title p{max-width:100%}.panel-title{flex-wrap:wrap}.panel-title .outline-link{margin-bottom:0}.dash-disciplines{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-discipline>span:last-child{font-size:0.6875rem}.practice-grid,.side-column{grid-template-columns:1fr}.mini-head{flex-direction:row}.side-column .panel:nth-child(2){grid-row:auto}.benefits{font-size:0.75rem}.support-grid .button{font-size:0.75rem}.tip-panel blockquote{max-width:65%}.tip-panel .cap-art{opacity:1}.theme-toggle span{width:24px;height:24px}.account{padding:7px}.mobile{font-size:0.75rem;padding:7px}.brand-name{font-size:1.6875rem}.week i{width:25px;height:25px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+/* WECAN_FOGUINHO */
+.streak-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 0 12px;
+    font-size: .68rem;
+    color: var(--secondary);
+}
+
+.streak-summary b {
+    font-size: 1rem;
+    color: var(--text);
+}
+
+.week span.is-studied {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.week span.is-studied i {
+    display: grid;
+    place-items: center;
+    background: #fff1df;
+    border-color: #f97316;
+    font-style: normal;
+}
+
+.week span.is-studied i::before {
+    content: "🔥";
+    font-size: 13px;
+}
+
+#streak-message {
+    min-height: 2em;
+}
+
