@@ -18,3 +18,471 @@
 .account-settings-grid button[type="submit"] { margin-top: 1rem; }
 .account-settings output { overflow-wrap: anywhere; }
 #student-agenda { top: calc(var(--site-header-height, 5rem) + 15px); }
+
+
+/* WECAN_EVOLUCAO_DISCIPLINAS */
+.wecan-evolution-panel {
+    margin-top: 18px;
+}
+
+.wecan-evolution-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.wecan-evolution-row {
+    display: grid;
+    grid-template-columns: 150px minmax(60px, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .8125rem;
+}
+
+.wecan-evolution-row progress {
+    width: 100%;
+    height: 10px;
+    accent-color: var(--accent);
+}
+
+.wecan-evolution-row strong {
+    white-space: nowrap;
+    font-size: .75rem;
+}
+
+.wecan-evolution-caption {
+    color: var(--secondary);
+    font-size: .8125rem;
+}
+
+@media(max-width:760px) {
+    .wecan-evolution-row {
+        grid-template-columns: 1fr auto;
+        gap: 7px 12px;
+    }
+
+    .wecan-evolution-row progress {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+/* WECAN_GRAFICOS_PROGESSO */
+.wecan-progress-analytics {
+    display: grid;
+    gap: 16px;
+    margin-top: 20px;
+}
+.wecan-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 16px;
+}
+.wecan-chart-card,
+.wecan-history-card {
+    min-width: 0;
+}
+.wecan-chart-card h2,
+.wecan-history-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.2rem;
+}
+.wecan-chart-subtitle,
+.wecan-chart-note {
+    color: var(--secondary);
+    font-size: .75rem;
+    margin: 0 0 14px;
+}
+.wecan-daily-chart {
+    display: grid;
+    grid-template-columns: repeat(7,minmax(0,1fr));
+    gap: 8px;
+    align-items: end;
+    min-height: 205px;
+    padding-top: 12px;
+}
+.wecan-day-column {
+    display: flex;
+    min-width: 0;
+    height: 190px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+}
+.wecan-day-value {
+    min-height: 1.2em;
+    color: var(--secondary);
+    font-size: .62rem;
+    text-align: center;
+    white-space: nowrap;
+}
+.wecan-day-track {
+    display: flex;
+    width: min(100%,34px);
+    height: 125px;
+    align-items: flex-end;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--inset);
+}
+.wecan-day-fill {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    border-radius: 9px;
+    background: linear-gradient(180deg,#39bdf7,#087fff);
+    transition: height .25s ease;
+}
+.wecan-day-label {
+    color: var(--text);
+    font-size: .68rem;
+    line-height: 1.3;
+    text-align: center;
+    text-transform: capitalize;
+}
+.wecan-day-label small {
+    display: block;
+    color: var(--secondary);
+    font-size: .62rem;
+}
+.wecan-subject-chart {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+}
+.wecan-subject-row {
+    display: grid;
+    grid-template-columns: minmax(75px,112px) minmax(40px,1fr) auto;
+    gap: 10px;
+    align-items: center;
+    font-size: .75rem;
+}
+.wecan-subject-row>span {
+    overflow-wrap: anywhere;
+}
+.wecan-subject-row>strong {
+    color: var(--secondary);
+    font-size: .68rem;
+    white-space: nowrap;
+}
+.wecan-subject-track {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--inset);
+}
+.wecan-subject-track>span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,#1685ec,#39bdf7);
+}
+.wecan-history-list {
+    display: grid;
+}
+.wecan-history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+.wecan-history-item:last-child {
+    border-bottom: 0;
+}
+.wecan-history-item>div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+.wecan-history-item strong {
+    font-size: .82rem;
+}
+.wecan-history-item small {
+    color: var(--secondary);
+    font-size: .68rem;
+}
+.wecan-history-item>span {
+    color: var(--accent);
+    font-size: .75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.wecan-chart-empty {
+    color: var(--secondary);
+    font-size: .8rem;
+    padding: 14px 0;
+}
+.wecan-chart-note {
+    margin: 0;
+}
+@media(max-width:900px) {
+    .wecan-chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media(max-width:520px) {
+    .wecan-day-column {
+        height: 175px;
+    }
+    .wecan-day-track {
+        height: 110px;
+    }
+    .wecan-day-value {
+        font-size: .56rem;
+    }
+    .wecan-subject-row {
+        grid-template-columns: minmax(68px,88px) minmax(35px,1fr) auto;
+        gap: 7px;
+        font-size: .68rem;
+    }
+    .wecan-history-item {
+        align-items: flex-start;
+    }
+}
+
+/* WECAN_MODERNIZACAO_DESEMPENHO_META */
+.wecan-performance-panel {
+    margin: 18px 0;
+    padding: 22px;
+}
+.wecan-performance-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.wecan-performance-heading h2 {
+    margin: 0 0 5px;
+    font-size: 1.2rem;
+}
+.wecan-performance-heading p {
+    margin: 0;
+    color: var(--secondary);
+    font-size: .78rem;
+}
+.wecan-performance-count {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--accent);
+    background: var(--inset);
+    font-size: .7rem;
+    font-weight: 700;
+}
+.wecan-performance-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr));
+    gap: 12px;
+}
+.wecan-performance-item {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--inset);
+}
+.wecan-performance-item-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 11px;
+}
+.wecan-performance-item-heading strong:first-child {
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+}
+.wecan-performance-item-heading strong:last-child {
+    color: var(--accent);
+    font-size: 1rem;
+    white-space: nowrap;
+}
+.wecan-performance-track {
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+}
+.wecan-performance-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,#1685ec,#39bdf7);
+    transition: width .3s ease;
+}
+.wecan-performance-item small {
+    display: block;
+    margin-top: 9px;
+    color: var(--secondary);
+    font-size: .7rem;
+}
+.wecan-performance-empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 20px 12px 10px;
+    text-align: center;
+}
+.wecan-performance-empty>span {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--inset);
+    font-size: 1.5rem;
+}
+.wecan-performance-empty p {
+    margin: 0;
+    color: var(--secondary);
+    font-size: .8rem;
+}
+.wecan-performance-empty .text-link {
+    font-size: .78rem;
+}
+.wecan-weekly-goal {
+    display: grid;
+    gap: 20px;
+    margin-top: 20px;
+    padding: 23px;
+    border: 1px solid var(--border);
+    background: linear-gradient(135deg,var(--surface),var(--inset));
+}
+.wecan-goal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.wecan-goal-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--accent);
+    font-size: .65rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+.wecan-goal-header h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+}
+.wecan-goal-header p {
+    margin: 0;
+    color: var(--secondary);
+    font-size: .76rem;
+}
+.wecan-goal-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 11px;
+}
+.wecan-goal-field {
+    display: grid;
+    gap: 7px;
+}
+.wecan-goal-field label {
+    font-size: .75rem;
+    font-weight: 700;
+}
+.wecan-goal-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 43px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--inset);
+}
+.wecan-goal-input-wrap input {
+    width: 65px;
+    min-width: 0;
+    padding: 8px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+}
+.wecan-goal-input-wrap span {
+    color: var(--secondary);
+    font-size: .72rem;
+    white-space: nowrap;
+}
+.wecan-goal-form button {
+    min-height: 43px;
+    padding: 10px 18px;
+}
+.wecan-goal-progress {
+    display: grid;
+    gap: 10px;
+    padding-top: 17px;
+    border-top: 1px solid var(--border);
+}
+.wecan-goal-progress-heading,
+.wecan-goal-progress-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.wecan-goal-progress-heading span {
+    color: var(--secondary);
+    font-size: .75rem;
+}
+.wecan-goal-progress-heading strong {
+    font-size: .95rem;
+}
+.wecan-goal-track {
+    height: 11px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+}
+.wecan-goal-track>span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,#1685ec,#39bdf7);
+    transition: width .35s ease;
+}
+.wecan-goal-progress-footer span {
+    color: var(--secondary);
+    font-size: .72rem;
+}
+.wecan-goal-progress-footer strong {
+    color: var(--accent);
+    font-size: .9rem;
+    white-space: nowrap;
+}
+@media(max-width:600px) {
+    .wecan-performance-panel,
+    .wecan-weekly-goal {
+        padding: 17px;
+    }
+    .wecan-performance-heading {
+        flex-direction: column;
+    }
+    .wecan-goal-form {
+        align-items: stretch;
+    }
+    .wecan-goal-field,
+    .wecan-goal-input-wrap,
+    .wecan-goal-form button {
+        width: 100%;
+    }
+    .wecan-goal-input-wrap input {
+        flex: 1;
+    }
+}

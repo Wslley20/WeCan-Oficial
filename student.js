@@ -21,7 +21,75 @@ const emptyState=(title,text,route='aulas',button='Começar a estudar')=>`<div c
 function localStats(){const sessions=readList('wecan-exam-sessions').filter(s=>exams.some(e=>e.id===s.exam));const completed=sessions.filter(s=>s.completed&&s.result);const agenda=lerAgendaWeCan().filter(s=>s.done);const minutes=lerMinutosEstudadosWeCan();const answered=sessions.reduce((n,s)=>n+Object.keys(s.answers||{}).length,0);const hits=completed.reduce((n,s)=>n+(Number(s.result.hits)||0),0),valid=completed.reduce((n,s)=>n+(Number(s.result.valid)||0),0);return{sessions,completed,minutes,answered,hits,valid,essays:savedEssays()};}
 function statCards(stats){return `<div class="student-stats">${stats.map(([label,value])=>`<article class="panel"><span>${label}</span><strong>${value}</strong></article>`).join('')}</div>`;}
 function studentFrame(route,title,subtitle,content){const p=profileData(),name=studentName();return `<div class="student-shell"><aside class="student-sidebar"><div class="student-identity"><span class="avatar">${esc(name.charAt(0).toUpperCase())}</span><div><strong>${esc(name)} ${esc(p.surname||'')}</strong><small>${activeLocalAccount()?'Perfil de estudante':'Visitante'}</small></div></div><nav aria-label="Menu do estudante">${studentMenu.map(([r,i,t])=>`<a href="#${r}" ${r===route?'aria-current="page"':''}><span aria-hidden="true">${i}</span>${t}</a>`).join('')}<a href="#inicio">↩ Voltar ao início</a>${activeLocalAccount()?`<a href="#estudante" onclick="return sairContaEstudanteWeCan(event)">↪ Sair da conta</a>`:`<a href="#estudante">♙ Tela de login</a>`}</nav></aside><section class="student-content"><p class="breadcrumb"><a href="#inicio">Início</a> / <a href="#painel">Área do estudante</a> / ${title}</p><div class="student-title"><div><h1>${title}</h1><p>${subtitle}</p></div></div>${content}<p class="local-note">A conta utiliza autenticacao online. Os registros de estudo ainda ficam neste navegador.</p></section></div>`;}
-function studentPage(route){const stats=localStats(),p=profileData();
+function desempenhoAreaWeCan(stats){
+    const resultados = (stats.completed || [])
+        .filter(sessao =>
+            sessao &&
+            sessao.exam !== 'enem' &&
+            sessao.result &&
+            Number(sessao.result.valid) > 0
+        )
+        .map(sessao => {
+            const exame = exams.find(item => item.id === sessao.exam);
+            const acertos = Math.max(0, Number(sessao.result.hits) || 0);
+            const total = Math.max(0, Number(sessao.result.valid) || 0);
+            const percentual = total ? Math.round(acertos / total * 100) : 0;
+
+            return {
+                titulo: exame?.title?.replace('Simulado de ', '') || 'Simulado',
+                acertos,
+                total,
+                percentual
+            };
+        });
+
+    if(!resultados.length){
+        return `
+            <section class="panel wecan-performance-panel">
+                <div class="wecan-performance-heading">
+                    <div>
+                        <h2>Desempenho por área</h2>
+                        <p>Acompanhe seus resultados depois de concluir um simulado.</p>
+                    </div>
+                </div>
+                <div class="wecan-performance-empty">
+                    <span aria-hidden="true">◎</span>
+                    <p>Seus resultados aparecerão aqui assim que você concluir um simulado.</p>
+                    <a class="text-link" href="#simulados">Explorar simulados →</a>
+                </div>
+            </section>`;
+    }
+
+    return `
+        <section class="panel wecan-performance-panel">
+            <div class="wecan-performance-heading">
+                <div>
+                    <h2>Desempenho por área</h2>
+                    <p>Resultados dos simulados que você concluiu.</p>
+                </div>
+                <span class="wecan-performance-count">${resultados.length} ${resultados.length === 1 ? 'resultado' : 'resultados'}</span>
+            </div>
+            <div class="wecan-performance-list">
+                ${resultados.map(item => `
+                    <article class="wecan-performance-item">
+                        <div class="wecan-performance-item-heading">
+                            <strong>${esc(item.titulo)}</strong>
+                            <strong>${item.percentual}%</strong>
+                        </div>
+                        <div class="wecan-performance-track"
+                             role="progressbar"
+                             aria-label="Desempenho em ${esc(item.titulo)}"
+                             aria-valuemin="0"
+                             aria-valuemax="100"
+                             aria-valuenow="${item.percentual}">
+                            <span style="width:${item.percentual}%"></span>
+                        </div>
+                        <small>${item.acertos} de ${item.total} acertos</small>
+                    </article>
+                `).join('')}
+            </div>
+        </section>`;
+}function studentPage(route){const stats=localStats(),p=profileData();
  if(route==='ranking')return rankingPage();
  let title='',subtitle='',body='';
  if(route==='painel'){title=`Olá, ${esc(studentName())}!`;subtitle='Seu futuro começa com o que você aprende hoje.';body=statCards([['Tempo de estudo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Questões respondidas',stats.answered],['Simulados concluídos',stats.completed.length],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes&&!stats.essays.length?emptyState('Sua jornada começa agora!','Você ainda não registrou atividades. Escolha uma disciplina, faça seu primeiro simulado ou escreva uma redação.'): `<section class="panel"><h2>Continue evoluindo</h2><p>Cada atividade ajuda você a descobrir o que revisar.</p><a class="button" href="#meus-simulados">Ver meus simulados →</a></section>`)+`<div class="student-two"><section class="panel"><h2>Sua agenda</h2>${agendaSummary()}<a class="button" href="#agenda">Abrir minha agenda →</a></section><section class="panel"><h2>Precisa de apoio?</h2><p>Organize suas dúvidas e dê o próximo passo.</p><a class="button" href="#professores">Ver grupo de professores →</a></section></div>`;}
@@ -46,8 +114,35 @@ function studentPage(route){const stats=localStats(),p=profileData();
  if(route==='agenda'){title='Minha agenda';subtitle='Escolha os dias, horários e a duração dos seus estudos.';body=agendaPage();}
  if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
  if(route==='minhas-redacoes'){title='Minhas redações';subtitle='Continue seus textos e revise suas ideias.';body=statCards([['Rascunhos',stats.essays.length],['Em análise',0],['Corrigidas',0]])+`<div class="student-actions"><a class="button" href="#redacao">＋ Escrever nova redação</a></div>`+(stats.essays.length?`<div class="student-results">${stats.essays.map(d=>`<article class="panel"><span class="badge">Rascunho</span><h2>${esc(essayTitle(d.theme))}</h2><p>Salvo em ${dateLabel(d.updated)}</p><a class="button" href="#texto-${esc(d.id)}">Abrir texto →</a></article>`).join('')}</div>`:emptyState('Suas ideias merecem espaço','Você ainda não salvou uma redação. Escolha um tema e comece seu primeiro rascunho.','redacao','Escrever redação'))+`<p class="notice">A correção por IA ainda será integrada. Nenhum texto aparece como corrigido sem avaliação.</p>`;}
- if(route==='progresso'){title='Meu progresso';subtitle='Acompanhe sua evolução e descubra o que revisar.';body=statCards([['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Estudos concluídos',lerAgendaWeCan().filter(s=>s.done).length],['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes?emptyState('Vamos dar o primeiro passo?','Quando você fizer um simulado ou concluir um estudo na agenda, seu progresso aparecerá aqui.'): `<div class="student-two"><section class="panel"><h2>Desempenho por área</h2>${exams.filter(e=>e.id!=='enem').map(e=>{const s=stats.completed.find(s=>s.exam===e.id);return `<div class="performance-row"><span>${e.title.replace('Simulado de ','')}</span>${s?`<progress max="${s.result.valid}" value="${s.result.hits}"></progress><strong>${Math.round(s.result.hits/s.result.valid*100)}%</strong>`:'<small>Ainda não realizado</small>'}</div>`;}).join('')}</section></div>`);}
- if(route==='configuracoes'){title='Configurações';subtitle='Personalize sua experiência de estudo.';const prefs=localRead('wecan-preferences',{});body=`<form id="preferences-form"><div class="student-two"><section class="panel"><h2>☼ Aparência</h2><label>Tema do site</label><div class="setting-options">${[['light','☼ Claro'],['dark','☾ Escuro'],['system','▣ Sistema']].map(([v,t])=>`<label><input type="radio" name="theme" value="${v}" ${(localStorageSafe('wecan-theme')||'dark')===v?'checked':''}>${t}</label>`).join('')}</div><label for="text-size">Tamanho do texto</label><select name="font" id="text-size"><option value="small" ${prefs?.font==='small'?'selected':''}>Pequena</option><option value="medium" ${!['small','large'].includes(prefs?.font)?'selected':''}>Média</option><option value="large" ${prefs?.font==='large'?'selected':''}>Grande</option></select></section><section class="panel"><h2>Privacidade e preferências</h2><label class="check-row"><input type="checkbox" name="ranking" ${prefs?.ranking?'checked':''}>Participar do ranking dos estudantes</label><p>Ao participar, seu primeiro nome e tempo de estudo aparecem na classificacao. Voce pode desativar essa opcao quando quiser.</p><a class="text-link" href="#privacidade">Informações de privacidade →</a></section></div><div class="form-actions"><button class="primary">Salvar preferências</button></div><p id="student-status" role="status"></p></form>${accountSettings()}`;}
+  if(route==='progresso'){
+    title='Meu progresso';
+    subtitle='Acompanhe sua evolução e descubra o que revisar.';
+    body=statCards([
+      ['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],
+      ['Estudos concluídos',lerAgendaWeCan().filter(s=>s.done).length],
+      ['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],
+      ['Redações salvas',stats.essays.length]
+    ])+desempenhoAreaWeCan(stats)+`
+        <section id="wecan-progresso-graficos" class="wecan-progress-analytics">
+          <div class="wecan-chart-grid">
+            <article class="panel wecan-chart-card">
+              <h2>Horas estudadas por dia</h2>
+              <p class="wecan-chart-subtitle">Últimos 7 dias</p>
+              <div id="wecan-chart-daily" aria-live="polite"><p>Carregando dados...</p></div>
+            </article>
+            <article class="panel wecan-chart-card">
+              <h2>Tempo por disciplina</h2>
+              <p class="wecan-chart-subtitle">Últimos 30 dias</p>
+              <div id="wecan-chart-subjects" aria-live="polite"><p>Carregando dados...</p></div>
+            </article>
+          </div>
+          <article class="panel wecan-history-card">
+            <h2>Atividades recentes</h2>
+            <div id="wecan-chart-history" aria-live="polite"><p>Carregando histórico...</p></div>
+          </article>
+          <p class="wecan-chart-note">Os gráficos consideram os períodos de estudo registrados na sua conta.</p>
+        </section>`;
+  }if(route==='configuracoes'){title='Configurações';subtitle='Personalize sua experiência de estudo.';const prefs=localRead('wecan-preferences',{});body=`<form id="preferences-form"><div class="student-two"><section class="panel"><h2>☼ Aparência</h2><label>Tema do site</label><div class="setting-options">${[['light','☼ Claro'],['dark','☾ Escuro'],['system','▣ Sistema']].map(([v,t])=>`<label><input type="radio" name="theme" value="${v}" ${(localStorageSafe('wecan-theme')||'dark')===v?'checked':''}>${t}</label>`).join('')}</div><label for="text-size">Tamanho do texto</label><select name="font" id="text-size"><option value="small" ${prefs?.font==='small'?'selected':''}>Pequena</option><option value="medium" ${!['small','large'].includes(prefs?.font)?'selected':''}>Média</option><option value="large" ${prefs?.font==='large'?'selected':''}>Grande</option></select></section><section class="panel"><h2>Privacidade e preferências</h2><label class="check-row"><input type="checkbox" name="ranking" ${prefs?.ranking?'checked':''}>Participar do ranking dos estudantes</label><p>Ao participar, seu primeiro nome e tempo de estudo aparecem na classificacao. Voce pode desativar essa opcao quando quiser.</p><a class="text-link" href="#privacidade">Informações de privacidade →</a></section></div><div class="form-actions"><button class="primary">Salvar preferências</button></div><p id="student-status" role="status"></p></form>${accountSettings()}`;}
  if(route.startsWith('texto-')){const draft=stats.essays.find(d=>String(d.id)===route.slice(6));title='Minha redação';subtitle='Seu rascunho salvo.';body=draft?`<section class="panel"><h2>${esc(essayTitle(draft.theme))}</h2><pre class="saved-essay">${esc(draft.text||'')}</pre><a class="button" href="${esc(essayDraftRoute(draft.id))}">Continuar escrevendo →</a></section>`:emptyState('Texto não encontrado','Escolha um dos seus rascunhos salvos.','minhas-redacoes','Ver minhas redações');}
  return studentFrame(route,title,subtitle,body);
 }
@@ -196,6 +291,7 @@ function applyStudentPreferences(){const p=localRead('wecan-preferences',{});doc
 applyStudentPreferences();
 function bindStudent(route){
     void carregarMetaSemanalWeCan(route);
+    if(route === 'progresso') void carregarGraficosProgressoWeCan();
   // WECAN_FOGUINHO_PERFIL
   if (route === 'perfil' && typeof carregarFoguinhoWeCan === 'function') {
     carregarFoguinhoWeCan();
@@ -1021,35 +1117,49 @@ async function carregarMetaSemanalWeCan(route){
     const painel = document.createElement('section');
 
     painel.id = 'wecan-meta-semanal';
-    painel.className = 'panel';
-    painel.style.marginTop = '20px';
+    painel.className = 'panel wecan-weekly-goal';
 
     painel.innerHTML = `
-        <h2>Minha meta semanal</h2>
-        <p>Segunda-feira a domingo</p>
+        <div class="wecan-goal-header">
+            <div>
+                <span class="wecan-goal-eyebrow">SUA ROTINA</span>
+                <h2>Minha meta semanal</h2>
+                <p>De segunda-feira a domingo</p>
+            </div>
+        </div>
 
-        <form id="wecan-meta-form">
-            <label for="wecan-meta-horas">
-                Meta de estudo (horas por semana)
-            </label>
-            <input id="wecan-meta-horas"
-                type="number"
-                min="1" max="80" step="any"
-                value="5" required>
-
-            <button class="primary" type="submit">
-                Salvar meta
-            </button>
+        <form id="wecan-meta-form" class="wecan-goal-form">
+            <div class="wecan-goal-field">
+                <label for="wecan-meta-horas">Meta de estudo</label>
+                <div class="wecan-goal-input-wrap">
+                    <input id="wecan-meta-horas"
+                        type="number"
+                        min="1" max="80" step="any"
+                        value="5" required>
+                    <span>horas / semana</span>
+                </div>
+            </div>
+            <button class="primary" type="submit">Salvar meta</button>
         </form>
 
-        <h3 id="wecan-meta-tempo">Carregando...</h3>
-
-        <progress id="wecan-meta-barra"
-            max="100" value="0"
-            style="width:100%;height:16px;accent-color:#1685ec">
-        </progress>
-
-        <p id="wecan-meta-status" role="status"></p>
+        <div class="wecan-goal-progress">
+            <div class="wecan-goal-progress-heading">
+                <span>Tempo estudado</span>
+                <strong id="wecan-meta-tempo">Carregando...</strong>
+            </div>
+            <div class="wecan-goal-track"
+                 role="progressbar"
+                 aria-label="Progresso da meta semanal"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0">
+                <span id="wecan-meta-barra"></span>
+            </div>
+            <div class="wecan-goal-progress-footer">
+                <span id="wecan-meta-status" role="status">Calculando seu progresso...</span>
+                <strong id="wecan-meta-percentual">0%</strong>
+            </div>
+        </div>
     `;
 
     destino.appendChild(painel);
@@ -1057,6 +1167,9 @@ async function carregarMetaSemanalWeCan(route){
     const campo = painel.querySelector('#wecan-meta-horas');
     const status = painel.querySelector('#wecan-meta-status');
     const botao = painel.querySelector('button');
+    const barra = painel.querySelector('#wecan-meta-barra');
+    const trilho = painel.querySelector('.wecan-goal-track');
+    const percentualElemento = painel.querySelector('#wecan-meta-percentual');
 
     campo.disabled = true;
     botao.disabled = true;
@@ -1081,7 +1194,8 @@ async function carregarMetaSemanalWeCan(route){
 
         const estudados = Number(meta.minutos_estudados);
         const objetivo = Number(meta.minutos_meta);
-        const percentual = Number(meta.percentual);
+        const percentual = Math.max(0, Number(meta.percentual) || 0);
+        const percentualVisual = Math.min(100, percentual);
 
         campo.value = objetivo/60;
 
@@ -1089,12 +1203,13 @@ async function carregarMetaSemanalWeCan(route){
             .textContent =
                 `${formatarMetaWeCan(estudados)} / ${formatarMetaWeCan(objetivo)}`;
 
-        painel.querySelector('#wecan-meta-barra')
-            .value = Math.min(100,percentual);
+        barra.style.width = `${percentualVisual}%`;
+        trilho.setAttribute('aria-valuenow', String(Math.round(percentualVisual)));
+        percentualElemento.textContent = `${Math.round(percentual)}%`;
 
         status.textContent = percentual >= 100
-            ? 'Parabéns! Você atingiu sua meta semanal!'
-            : `${percentual.toFixed(1)}% concluído. Faltam ${formatarMetaWeCan(Math.ceil(objetivo-estudados))}.`;
+            ? 'Parabéns! Você atingiu sua meta semanal.'
+            : `Faltam ${formatarMetaWeCan(Math.ceil(objetivo-estudados))} para alcançar sua meta.`;
     }
 
     try{
@@ -1176,4 +1291,215 @@ async function carregarMetaSemanalWeCan(route){
                 botao.disabled = false;
             }
         });
+}
+// WECAN_GRAFICOS_PROGESSO_SUPABASE
+const disciplinasGraficoWeCan = {
+    1:'Português',
+    2:'Matemática',
+    3:'Inglês',
+    4:'História',
+    5:'Geografia',
+    6:'Filosofia',
+    7:'Sociologia',
+    8:'Biologia',
+    9:'Química',
+    10:'Física'
+};
+
+function formatarDuracaoGraficoWeCan(segundos){
+    const total = Math.max(0,Math.floor(Number(segundos)||0));
+    if(total < 60) return total ? `${total}s` : '0min';
+    return formatarMetaWeCan(Math.floor(total/60));
+}
+
+function criarDiasGraficoWeCan(agora){
+    const hoje = new Date(
+        agora.getFullYear(),
+        agora.getMonth(),
+        agora.getDate()
+    );
+
+    return Array.from({length:7},(_,indice)=>{
+        const inicio = new Date(hoje);
+        inicio.setDate(hoje.getDate() - (6-indice));
+        const fim = new Date(inicio);
+        fim.setDate(fim.getDate()+1);
+
+        return {
+            inicio,
+            fim,
+            dia: inicio.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''),
+            data: inicio.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),
+            segundos: 0
+        };
+    });
+}
+
+async function carregarGraficosProgressoWeCan(){
+    const raiz = document.querySelector('#wecan-progresso-graficos');
+    if(!raiz || raiz.dataset.carregando === 'true') return;
+
+    const usuario = activeLocalAccount()?.id;
+    const db = window.wecanSupabase;
+
+    const diario = raiz.querySelector('#wecan-chart-daily');
+    const disciplinas = raiz.querySelector('#wecan-chart-subjects');
+    const historico = raiz.querySelector('#wecan-chart-history');
+
+    if(!usuario || !db){
+        const mensagem = '<p>Entre na sua conta para visualizar seus gráficos de estudo.</p>';
+        diario.innerHTML = mensagem;
+        disciplinas.innerHTML = mensagem;
+        historico.innerHTML = mensagem;
+        return;
+    }
+
+    raiz.dataset.carregando = 'true';
+
+    try{
+        const agora = new Date();
+        const agoraMs = agora.getTime();
+        const inicioJanela = new Date(
+            agora.getFullYear(),
+            agora.getMonth(),
+            agora.getDate()
+        );
+        inicioJanela.setDate(inicioJanela.getDate()-29);
+
+        const {data,error} = await db
+            .from('sessoes_estudo')
+            .select('id,inicio,fim,origem,disciplina_id')
+            .eq('usuario_id',usuario)
+            .gte('fim',inicioJanela.toISOString())
+            .lt('inicio',agora.toISOString())
+            .order('inicio',{ascending:false})
+            .limit(500);
+
+        if(error) throw error;
+        if(!raiz.isConnected || activeLocalAccount()?.id !== usuario) return;
+
+        const sessoes = Array.isArray(data) ? data : [];
+        const dias = criarDiasGraficoWeCan(agora);
+        const porDisciplina = new Map();
+
+        const sessoesValidas = sessoes.filter(sessao=>{
+            const inicio = Date.parse(sessao.inicio);
+            const fim = Math.min(Date.parse(sessao.fim),agoraMs);
+            return Number.isFinite(inicio) &&
+                Number.isFinite(fim) &&
+                fim > inicio &&
+                inicio < agoraMs &&
+                fim > inicioJanela.getTime();
+        });
+
+        sessoesValidas.forEach(sessao=>{
+            const inicioOriginal = Date.parse(sessao.inicio);
+            const fim = Math.min(Date.parse(sessao.fim),agoraMs);
+            const inicio = Math.max(inicioOriginal,inicioJanela.getTime());
+            const segundos = Math.max(0,(fim-inicio)/1000);
+
+            if(segundos <= 0) return;
+
+            let nomeDisciplina = disciplinasGraficoWeCan[Number(sessao.disciplina_id)];
+            if(!nomeDisciplina){
+                nomeDisciplina = sessao.origem === 'simulado'
+                    ? 'Simulados'
+                    : 'Outros estudos';
+            }
+
+            porDisciplina.set(
+                nomeDisciplina,
+                (porDisciplina.get(nomeDisciplina)||0)+segundos
+            );
+
+            dias.forEach(dia=>{
+                const inicioDia = dia.inicio.getTime();
+                const fimDia = dia.fim.getTime();
+                const sobreposicaoInicio = Math.max(inicioOriginal,inicioDia);
+                const sobreposicaoFim = Math.min(fim,fimDia);
+
+                if(sobreposicaoFim > sobreposicaoInicio){
+                    dia.segundos += (sobreposicaoFim-sobreposicaoInicio)/1000;
+                }
+            });
+        });
+
+        const maxDia = Math.max(0,...dias.map(dia=>dia.segundos));
+        diario.innerHTML = `
+            <div class="wecan-daily-chart" role="img"
+                 aria-label="Tempo de estudo registrado em cada um dos últimos sete dias">
+                ${dias.map(dia=>{
+                    const altura = maxDia > 0
+                        ? Math.max(0,Math.round(dia.segundos/maxDia*100))
+                        : 0;
+                    return `
+                        <div class="wecan-day-column">
+                            <span class="wecan-day-value">${formatarDuracaoGraficoWeCan(dia.segundos)}</span>
+                            <div class="wecan-day-track">
+                                <span class="wecan-day-fill" style="height:${altura}%"></span>
+                            </div>
+                            <span class="wecan-day-label">${esc(dia.dia)}<small>${esc(dia.data)}</small></span>
+                        </div>`;
+                }).join('')}
+            </div>`;
+
+        const rankingDisciplinas = [...porDisciplina.entries()]
+            .filter(([,segundos])=>segundos>0)
+            .sort((a,b)=>b[1]-a[1])
+            .slice(0,10);
+        const maxDisciplina = Math.max(0,...rankingDisciplinas.map(item=>item[1]));
+
+        disciplinas.innerHTML = rankingDisciplinas.length
+            ? `<div class="wecan-subject-chart">
+                ${rankingDisciplinas.map(([nome,segundos])=>{
+                    const largura = maxDisciplina > 0
+                        ? Math.max(2,Math.round(segundos/maxDisciplina*100))
+                        : 0;
+                    return `
+                        <div class="wecan-subject-row">
+                            <span>${esc(nome)}</span>
+                            <div class="wecan-subject-track" role="progressbar"
+                                 aria-label="Tempo de estudo em ${esc(nome)}"
+                                 aria-valuemin="0" aria-valuemax="100"
+                                 aria-valuenow="${largura}">
+                                <span style="width:${largura}%"></span>
+                            </div>
+                            <strong>${formatarDuracaoGraficoWeCan(segundos)}</strong>
+                        </div>`;
+                }).join('')}
+               </div>`
+            : '<p class="wecan-chart-empty">Ainda não há tempo registrado por disciplina nos últimos 30 dias.</p>';
+
+        historico.innerHTML = sessoesValidas.length
+            ? `<div class="wecan-history-list">
+                ${sessoesValidas.slice(0,8).map(sessao=>{
+                    const nome = disciplinasGraficoWeCan[Number(sessao.disciplina_id)]
+                        || (sessao.origem === 'simulado' ? 'Simulado' : 'Estudo');
+                    const segundos = Math.max(
+                        0,
+                        (Math.min(Date.parse(sessao.fim),agoraMs)-Date.parse(sessao.inicio))/1000
+                    );
+                    const tipo = sessao.origem === 'simulado' ? 'Simulado' : 'Aula';
+                    return `
+                        <div class="wecan-history-item">
+                            <div>
+                                <strong>${esc(nome)}</strong>
+                                <small>${tipo} · ${dateLabel(sessao.inicio)}</small>
+                            </div>
+                            <span>${formatarDuracaoGraficoWeCan(segundos)}</span>
+                        </div>`;
+                }).join('')}
+               </div>`
+            : '<p class="wecan-chart-empty">Nenhuma atividade registrada nos últimos 30 dias. Quando você estudar, seu histórico aparecerá aqui.</p>';
+
+    }catch(error){
+        console.error('WeCan: erro ao carregar gráficos de progresso',error);
+        if(raiz.isConnected){
+            diario.innerHTML = '<p>Não foi possível carregar o gráfico semanal.</p>';
+            disciplinas.innerHTML = '<p>Não foi possível carregar o tempo por disciplina.</p>';
+            historico.innerHTML = '<p>Não foi possível carregar o histórico de atividades.</p>';
+        }
+    }finally{
+        if(raiz.isConnected) raiz.dataset.carregando = 'false';
+    }
 }
