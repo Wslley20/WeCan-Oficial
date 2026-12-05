@@ -38,8 +38,52 @@ const questions = [
   {text:'Em que ano ocorreu a Independência do Brasil?',options:['1822','1888','1889'],correct:0}
 ];
 const pending = (title,description,detail) => page(title,description,`<div class="notice">${detail}</div><div class="actions"><a class="button" href="#aulas">Explorar matérias</a></div>`);
-function render(){
+function render(dadosOnline){
+  const versaoRender = ++wecanVersaoRender;
+  wecanSessoesOnline = [];
   const route = guardRoute(location.hash.slice(1) || 'inicio');
+
+  if (['painel','meus-simulados','progresso'].includes(route)){
+
+    if (dadosOnline?.wecanHistorico === true &&
+        dadosOnline.route === route){
+
+      wecanSessoesOnline = dadosOnline.sessoes;
+      main.removeAttribute('aria-busy');
+
+    } else if (activeLocalAccount()) {
+
+      main.setAttribute('aria-busy', 'true');
+
+      carregarHistoricoSimuladosWeCan()
+        .then(sessoes => {
+          if (versaoRender !== wecanVersaoRender) return;
+
+          render({
+            wecanHistorico: true,
+            route,
+            sessoes
+          });
+        })
+        .catch(erro => {
+          if (versaoRender !== wecanVersaoRender) return;
+
+          main.removeAttribute('aria-busy');
+          console.error('WeCan - Historico:', erro);
+
+          main.innerHTML = '<section class="panel"><h2>Nao foi possivel carregar seus resultados.</h2><p id="wecan-erro-historico"></p><button type="button" id="wecan-recarregar-historico" class="primary">Tentar novamente</button></section>';
+
+          document.querySelector('#wecan-erro-historico')
+            .textContent = erro.message;
+
+          document.querySelector('#wecan-recarregar-historico')
+            .onclick = () => render();
+        });
+
+      return;
+    }
+  }
+
   document.body.classList.toggle('auth-route',authRoutes.has(route));
   if(route==='inicio' || route==='busca')main.innerHTML=home();
   else if(route==='admin')main.innerHTML=adminPage();

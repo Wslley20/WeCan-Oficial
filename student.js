@@ -1,3 +1,115 @@
+
+let wecanSessoesOnline = [];
+let wecanVersaoRender = 0;
+
+async function carregarHistoricoSimuladosWeCan(){
+
+    const api = window.wecanSimuladosDB;
+    const db = window.wecanSupabase;
+
+    if (!api || !db)
+        throw new Error('Supabase indisponivel.');
+
+    const {data: auth, error: authError} =
+        await db.auth.getUser();
+
+    if (authError || !auth?.user)
+        throw new Error('Entre na sua conta.');
+
+    const {data: catalogo, error} = await db
+        .from('simulados')
+        .select('id,slug');
+
+    if (error) throw new Error(error.message);
+
+    const historico = await api.historico();
+
+    const sessoes = [];
+
+    for (const tentativa of historico){
+
+        if (tentativa.cancelado_em) continue;
+
+        const simulado = catalogo.find(s =>
+            s.id === tentativa.simulado_id
+        );
+
+        if (!simulado) continue;
+
+        const exame = exams.find(e =>
+            e.id === simulado.slug
+        );
+
+        if (!exame) continue;
+
+        const [questoes, respostas] = await Promise.all([
+            api.questoes(tentativa.id),
+            api.respostas(tentativa.id)
+        ]);
+
+        const validas = questoes.filter(q => !q.anulada);
+
+        const respostasPorId = new Map(
+            respostas.map(r => [r.questao_id, r])
+        );
+
+        const answers = {};
+
+        for (const q of questoes){
+            const resposta = respostasPorId.get(q.questao_id);
+
+            if (resposta){
+                answers['q' + q.numero_original] =
+                    resposta.letra_escolhida;
+            }
+        }
+
+        const concluido = Boolean(tentativa.finalizado_em);
+
+        // Ignorar finalizacoes incompletas de testes antigos.
+
+        if (concluido && (
+            !validas.length ||
+            validas.some(q =>
+                !respostasPorId.has(q.questao_id)
+            )
+        )) continue;
+
+        let resultado = null;
+
+        if (concluido){
+            const dados = await api.resultado(tentativa.id);
+
+            resultado = {
+                hits: Number(dados.acertos),
+                valid: validas.length,
+                errors: Number(dados.erros)
+            };
+        }
+
+        sessoes.push({
+            tentativaId: tentativa.id,
+            exam: simulado.slug,
+            language: tentativa.idioma,
+            answers,
+            checked: respostas.map(r => {
+                const q = questoes.find(
+                    q => q.questao_id === r.questao_id
+                );
+                return q?.numero_original;
+            }).filter(n => n != null),
+            completed: concluido,
+            total: questoes.length,
+            updated: tentativa.finalizado_em ||
+                     tentativa.iniciado_em,
+            result: resultado
+        });
+    }
+
+    return sessoes;
+}
+
+
 // Dados de estudo locais, disponíveis também para visitantes.
 let agendaWeekOffset=0;
 const studentRoutes=new Set(['painel','perfil','agenda','meus-simulados','minhas-redacoes','progresso','configuracoes','ranking']);
@@ -18,9 +130,9 @@ function localWrite(key,value){try{wecanStorage.setItem(key,JSON.stringify(value
 const studentName=()=>String(profileData().name||'Visitante');
 const dateLabel=d=>{const date=new Date(d);return Number.isNaN(+date)?'':date.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});};
 const emptyState=(title,text,route='aulas',button='Começar a estudar')=>`<div class="empty-state"><span aria-hidden="true">✧</span><h3>${title}</h3><p>${text}</p><a class="button" href="#${route}">${button} →</a></div>`;
-function localStats(){const sessions=readList('wecan-exam-sessions').filter(s=>exams.some(e=>e.id===s.exam));const completed=sessions.filter(s=>s.completed&&s.result);const agenda=lerAgendaWeCan().filter(s=>s.done);const minutes=lerMinutosEstudadosWeCan();const answered=sessions.reduce((n,s)=>n+Object.keys(s.answers||{}).length,0);const hits=completed.reduce((n,s)=>n+(Number(s.result.hits)||0),0),valid=completed.reduce((n,s)=>n+(Number(s.result.valid)||0),0);return{sessions,completed,minutes,answered,hits,valid,essays:savedEssays()};}
+function localStats(){const sessions=wecanSessoesOnline.filter(s=>exams.some(e=>e.id===s.exam));const completed=sessions.filter(s=>s.completed&&s.result);const agenda=lerAgendaWeCan().filter(s=>s.done);const minutes=lerMinutosEstudadosWeCan();const answered=sessions.reduce((n,s)=>n+Object.keys(s.answers||{}).length,0);const hits=completed.reduce((n,s)=>n+(Number(s.result.hits)||0),0),valid=completed.reduce((n,s)=>n+(Number(s.result.valid)||0),0);return{sessions,completed,minutes,answered,hits,valid,essays:savedEssays()};}
 function statCards(stats){return `<div class="student-stats">${stats.map(([label,value])=>`<article class="panel"><span>${label}</span><strong>${value}</strong></article>`).join('')}</div>`;}
-function studentFrame(route,title,subtitle,content){const p=profileData(),name=studentName();return `<div class="student-shell"><aside class="student-sidebar"><div class="student-identity"><span class="avatar">${esc(name.charAt(0).toUpperCase())}</span><div><strong>${esc(name)} ${esc(p.surname||'')}</strong><small>${activeLocalAccount()?'Perfil de estudante':'Visitante'}</small></div></div><nav aria-label="Menu do estudante">${studentMenu.map(([r,i,t])=>`<a href="#${r}" ${r===route?'aria-current="page"':''}><span aria-hidden="true">${i}</span>${t}</a>`).join('')}<a href="#inicio">↩ Voltar ao início</a>${activeLocalAccount()?`<a href="#estudante" onclick="return sairContaEstudanteWeCan(event)">↪ Sair da conta</a>`:`<a href="#estudante">♙ Tela de login</a>`}</nav></aside><section class="student-content"><p class="breadcrumb"><a href="#inicio">Início</a> / <a href="#painel">Área do estudante</a> / ${title}</p><div class="student-title"><div><h1>${title}</h1><p>${subtitle}</p></div></div>${content}<p class="local-note">A conta utiliza autenticacao online. Os registros de estudo ainda ficam neste navegador.</p></section></div>`;}
+function studentFrame(route,title,subtitle,content){const p=profileData(),name=studentName();return `<div class="student-shell"><aside class="student-sidebar"><div class="student-identity"><span class="avatar">${esc(name.charAt(0).toUpperCase())}</span><div><strong>${esc(name)} ${esc(p.surname||'')}</strong><small>${activeLocalAccount()?'Perfil de estudante':'Visitante'}</small></div></div><nav aria-label="Menu do estudante">${studentMenu.map(([r,i,t])=>`<a href="#${r}" ${r===route?'aria-current="page"':''}><span aria-hidden="true">${i}</span>${t}</a>`).join('')}<a href="#inicio">↩ Voltar ao início</a>${activeLocalAccount()?`<a href="#estudante" onclick="return sairContaEstudanteWeCan(event)">↪ Sair da conta</a>`:`<a href="#estudante">♙ Tela de login</a>`}</nav></aside><section class="student-content"><p class="breadcrumb"><a href="#inicio">Início</a> / <a href="#painel">Área do estudante</a> / ${title}</p><div class="student-title"><div><h1>${title}</h1><p>${subtitle}</p></div></div>${content}<p class="local-note">Os resultados dos simulados sao sincronizados com sua conta.</p></section></div>`;}
 function desempenhoAreaWeCan(stats){
     const resultados = (stats.completed || [])
         .filter(sessao =>
@@ -112,7 +224,7 @@ function desempenhoAreaWeCan(stats){
 </div>
 <form id="profile-form" class="panel"><div class="profile-avatar"><span class="avatar large">${esc(studentName().charAt(0).toUpperCase())}</span><div><h2>Seu perfil no WeCan</h2><p>Personalize seus objetivos de estudo.</p></div></div><h2>Dados pessoais</h2><div class="field-grid">${[['name','Nome','text'],['surname','Sobrenome','text'],['email','E-mail do perfil','email'],['city','Cidade / Estado','text'],['course','Curso de interesse','text']].map(([key,label,type])=>`<div><label for="profile-${key}">${label}</label><input id="profile-${key}" name="${key}" type="${type}" value="${esc(p[key]||'')}" ${key==='name'?'required':''}></div>`).join('')}<div><label for="profile-goal">Meta semanal de estudo (horas)</label><input id="profile-goal" name="goal" type="number" min="1" max="80" value="${Number(p.goal)||5}" required></div></div><div class="form-actions"><button type="reset" class="outline-button">Cancelar</button><button class="primary">Salvar alterações</button></div><p id="student-status" role="status"></p></form>`;}
  if(route==='agenda'){title='Minha agenda';subtitle='Escolha os dias, horários e a duração dos seus estudos.';body=agendaPage();}
- if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
+ if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=s.total||e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}" data-tentativa-online="${s.tentativaId}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
  if(route==='minhas-redacoes'){title='Minhas redações';subtitle='Continue seus textos e revise suas ideias.';body=statCards([['Rascunhos',stats.essays.length],['Em análise',0],['Corrigidas',0]])+`<div class="student-actions"><a class="button" href="#redacao">＋ Escrever nova redação</a></div>`+(stats.essays.length?`<div class="student-results">${stats.essays.map(d=>`<article class="panel"><span class="badge">Rascunho</span><h2>${esc(essayTitle(d.theme))}</h2><p>Salvo em ${dateLabel(d.updated)}</p><a class="button" href="#texto-${esc(d.id)}">Abrir texto →</a></article>`).join('')}</div>`:emptyState('Suas ideias merecem espaço','Você ainda não salvou uma redação. Escolha um tema e comece seu primeiro rascunho.','redacao','Escrever redação'))+`<p class="notice">A correção por IA ainda será integrada. Nenhum texto aparece como corrigido sem avaliação.</p>`;}
   if(route==='progresso'){
     title='Meu progresso';

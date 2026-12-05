@@ -6,32 +6,555 @@ function showNativeExamImages(title,parts){
  document.querySelector('#native-image-dialog').showModal();
 }
 function missingAnswerNumbers(exam,answers){const missing=[];for(let n=exam.start;n<=exam.end;n++)if(examAnswer(exam,n)!=='X'&&!/^[ABCDE]$/.test(answers['q'+n]||''))missing.push(n);return missing;}
-function bindNativeExam(){const form=document.querySelector('#official-exam[data-native="true"]');if(!form)return;const exam=exams.find(e=>e.id===form.dataset.exam);const stored=readList('wecan-exam-sessions').find(s=>s.exam===exam.id)||{};let language=stored.language==='es'?'es':'en',current=exam.start,answers={},checked=new Set(),completed=Boolean(stored.completed);
- for(const [key,value] of Object.entries(stored.answers||{})){const n=Number(key.slice(1));if(/^q\d+$/.test(key)&&n>=exam.start&&n<=exam.end&&/^[ABCDE]$/.test(value))answers[key]=value;}
- for(const n of stored.checked||[])if(Number.isInteger(n)&&n>=exam.start&&n<=exam.end)checked.add(n);
- if(completed)for(let n=exam.start;n<=exam.end;n++)checked.add(n);
- checked=new Set([...checked].filter(n=>answers['q'+n]||examAnswer(exam,n)==='X'));if(missingAnswerNumbers(exam,answers).length)completed=false;
- const languageSelect=document.querySelector('#native-language');if(languageSelect)languageSelect.value=language;
- const unesp=exam.source==='UNESP 2025';
- const correctFor=n=>examAnswer(exam,n,language);
- const totalValid=gradeExam(exam,{}).valid;
- const persist=()=>{const list=readList('wecan-exam-sessions').filter(s=>s.exam!==exam.id);list.push({exam:exam.id,answers,checked:[...checked],language,completed,updated:new Date().toISOString(),result:completed?gradeExam(exam,answers,language):null});const ok=localWrite('wecan-exam-sessions',list);document.querySelector('#native-storage-status').textContent=ok?'Respostas salvas neste navegador.':'Não foi possível salvar automaticamente. Mantenha esta página aberta até terminar.';};
- function draw(){const number=current,key=!unesp&&number<=5?`${number}-${language}`:String(number),q=unesp?unespQuestions[number]:bundledExam[key],answer=answers['q'+number],correct=correctFor(number),revealed=checked.has(number)||correct==='X';const content=document.querySelector('#native-question-content');content.innerHTML=`<div class="native-question-title"><h2>Questão ${number}</h2><span class="badge">${exam.area??(number<=45?'Linguagens':number<=90?'Ciências Humanas':number<=135?'Ciências da Natureza':'Matemática')}${!unesp&&number<=5?' · '+(language==='es'?'Espanhol':'Inglês'):''}</span></div>${correct==='X'?'<p class="notice">Questão anulada pelo Inep. Ela não entra na contagem de acertos.</p>':''}<div class="native-question-images">${q.parts.map((p,i)=>`<figure><img src="${p.src}" width="${p.width}" height="${p.height}" alt="Questão ${number}${q.parts.length>1?', parte '+(i+1):''}, com enunciado e figuras originais, sem as alternativas" decoding="async"><figcaption>${q.parts.length>1?'Parte '+(i+1)+' de '+q.parts.length:''}</figcaption></figure>`).join('')}</div><button type="button" class="outline-button" id="native-zoom">⤢ Ampliar enunciado e figuras</button><details class="native-text-version"><summary>Ler versão em texto</summary><p>Gráficos, fórmulas e tabelas devem ser conferidos também na imagem original.</p><pre>${esc(q.parts.map(p=>p.text).join('\n\n'))}</pre></details><fieldset class="native-alternatives"><legend>Marque sua resposta</legend>${['A','B','C','D','E'].map(letter=>`<label class="${revealed&&correct===letter?'answer-correct':revealed&&answer===letter&&answer!==correct?'answer-wrong':''}"><input type="radio" name="q${number}" value="${letter}" ${answer===letter?'checked':''} ${revealed?'disabled':''}><strong>${letter}</strong><span class="native-option-content">${q.options[letter].image?`<img class="native-option-image" src="${q.options[letter].image.src}" width="${q.options[letter].image.width}" height="${q.options[letter].image.height}" alt="${esc(q.options[letter].text||'Figura da alternativa '+letter)}">`:esc(q.options[letter].text)}${revealed&&correct===letter?'<small class="answer-status">✓ Resposta correta</small>':revealed&&answer===letter&&answer!==correct?'<small class="answer-status">✕ Sua resposta — incorreta</small>':''}</span></label>`).join('')}</fieldset>`;
- document.querySelector('#native-zoom')?.addEventListener('click',()=>{showNativeExamImages('Questão '+number+' ampliada',q.parts);});
- content.querySelectorAll('input[type="radio"]').forEach(input=>input.addEventListener('change',()=>{answers['q'+number]=input.value;persist();draw();}));
- const feedback=document.querySelector('#native-feedback');feedback.className=correct==='X'?'':revealed&&answer===correct?'is-correct':revealed?'is-wrong':'';feedback.textContent=correct==='X'?'Questão anulada: avance para continuar.':revealed?(answer===correct?`Você acertou! Alternativa ${correct}.`:answer?`Você marcou ${answer}. A resposta correta é ${correct}.`:`Questão em branco. A resposta correta é ${correct}.`):'';
- document.querySelector('#native-prev').disabled=current===exam.start;document.querySelector('#native-next').disabled=current===exam.end;document.querySelector('#native-check').disabled=revealed;
- const nav=document.querySelector('#native-question-nav');nav.innerHTML=Array.from({length:exam.end-exam.start+1},(_,i)=>exam.start+i).map(n=>{const c=correctFor(n),a=answers['q'+n],done=checked.has(n);const cls=c==='X'?'annulled':done?(a===c?'correct':'wrong'):a?'answered':'';return `<button type="button" class="${cls}" data-question="${n}" ${n===current?'aria-current="true"':''} aria-label="Questão ${n}${c==='X'?', anulada':done?a===c?', correta':', incorreta':a?', respondida':''}">${n}</button>`;}).join('');nav.querySelectorAll('[data-question]').forEach(b=>b.addEventListener('click',()=>{current=Number(b.dataset.question);draw();content.scrollIntoView({behavior:'smooth',block:'start'});}));
- const valid=totalValid;const marked=Object.keys(answers).filter(k=>correctFor(Number(k.slice(1)))!=='X').length;document.querySelector('#native-progress').textContent=`${marked} de ${valid} questões válidas respondidas`;const missing=missingAnswerNumbers(exam,answers);document.querySelector('#native-finish').disabled=missing.length>0;document.querySelector('#native-required').textContent=missing.length?`Responda todas as questões válidas para finalizar. Faltam ${missing.length}.`:'Todas as questões válidas estão respondidas. Você já pode finalizar.';document.querySelector('#native-first-missing').hidden=missing.length===0;
- }
- function results(){const result=gradeExam(exam,answers,language);document.querySelector('#native-results').hidden=false;document.querySelector('#exam-feedback').textContent=`${result.hits} acertos de ${result.valid} questões válidas (${Math.round(result.hits/result.valid*100)}%). ${result.blank} em branco.`;document.querySelector('#exam-review').innerHTML='<div class="native-review-list">'+result.review.map(r=>`<button type="button" data-review="${r.n}" class="${r.correct==='X'?'':r.status==='Acertou'?'is-correct':'is-wrong'}"><strong>Questão ${r.n}</strong> · ${r.status}${r.correct==='X'?'':` · Marcou: ${r.chosen||'—'} · Correta: ${r.correct}`}</button>`).join('')+'</div>';document.querySelectorAll('[data-review]').forEach(b=>b.addEventListener('click',()=>{current=Number(b.dataset.review);draw();form.scrollIntoView({behavior:'smooth',block:'start'});}));}
- document.querySelector('#native-first-missing').addEventListener('click',()=>{const missing=missingAnswerNumbers(exam,answers);if(missing.length){current=missing[0];draw();form.scrollIntoView({behavior:'smooth',block:'start'});}});
- document.querySelector('#native-prev').addEventListener('click',()=>{if(current>exam.start)current--;draw();form.scrollIntoView({behavior:'smooth',block:'start'});});document.querySelector('#native-next').addEventListener('click',()=>{if(current<exam.end)current++;draw();form.scrollIntoView({behavior:'smooth',block:'start'});});
- document.querySelector('#native-check').addEventListener('click',()=>{if(!answers['q'+current]){document.querySelector('#native-feedback').textContent='Selecione uma alternativa antes de conferir.';return;}checked.add(current);persist();draw();});
- form.addEventListener('submit',event=>{event.preventDefault();const missing=missingAnswerNumbers(exam,answers);if(missing.length){current=missing[0];draw();document.querySelector('#native-feedback').textContent=`Ainda faltam ${missing.length} respostas. Responda todas as questões válidas antes de finalizar.`;form.scrollIntoView({behavior:'smooth',block:'start'});return;}completed=true;for(let n=exam.start;n<=exam.end;n++)checked.add(n);persist();draw();results();document.querySelector('#native-results').scrollIntoView({behavior:'smooth',block:'start'});});
- languageSelect?.addEventListener('change',()=>{language=languageSelect.value;for(let n=1;n<=5;n++){delete answers['q'+n];checked.delete(n);}completed=false;document.querySelector('#native-results').hidden=true;current=exam.start;persist();draw();});
- document.querySelector('#restart-native').addEventListener('click',()=>{const status=document.querySelector('#native-storage-status');if(document.querySelector('#confirm-restart-native'))return;const confirm=document.createElement('button');confirm.id='confirm-restart-native';confirm.type='button';confirm.className='outline-button';confirm.textContent='Confirmar: apagar respostas deste simulado e recomeçar';confirm.addEventListener('click',()=>{answers={};checked=new Set();completed=false;current=exam.start;document.querySelector('#native-results').hidden=true;confirm.remove();persist();draw();});status.after(confirm);});
- document.querySelector('#native-periodic-table')?.addEventListener('click',()=>showNativeExamImages('Tabela periódica',[unespPeriodicTable]));
- document.querySelector('#native-close-image')?.addEventListener('click',()=>document.querySelector('#native-image-dialog').close());
- draw();if(completed)results();
+
+async function bindNativeExam(){
+    const form = document.querySelector(
+        '#official-exam[data-native="true"]'
+    );
+
+    if (!form || form.dataset.onlineBound) return;
+    form.dataset.onlineBound = 'true';
+
+    const root = form.closest('.native-exam');
+    const el = id => root.querySelector('#' + id);
+    const api = window.wecanSimuladosDB;
+
+    let simulado, tentativa, questoes = [];
+    let respostas = new Map();
+    let selecionadas = new Map();
+    let alternativas = new Map();
+    let atual = 0;
+    let ocupado = false;
+
+    const status = mensagem => {
+        el('native-storage-status').textContent = mensagem;
+    };
+
+    const seguro = valor => String(valor ?? '')
+        .replace(/[&<>"']/g, c => ({
+            '&':'&amp;', '<':'&lt;', '>':'&gt;',
+            '"':'&quot;', "'":'&#39;'
+        })[c]);
+
+    const imagem = url => {
+        if (!url) return '';
+        try {
+            const u = new URL(url, document.baseURI);
+            if (!['http:', 'https:'].includes(u.protocol))
+                return '';
+            return seguro(u.href);
+        } catch {
+            return '';
+        }
+    };
+
+    function travar(valor){
+        ocupado = valor;
+        root.querySelectorAll('button,select,input')
+            .forEach(b => b.disabled = valor);
+    }
+
+    function pendentes(){
+        return questoes.filter(q =>
+            !q.anulada &&
+            !respostas.has(q.questao_id)
+        );
+    }
+
+    function carregarRespostas(lista){
+        respostas = new Map(
+            lista.map(r => [r.questao_id, r])
+        );
+    }
+
+    async function carregar(id){
+        tentativa = await api.buscarTentativa(id);
+
+        const dados = await Promise.all([
+            api.questoes(id),
+            api.respostas(id)
+        ]);
+
+        questoes = dados[0];
+
+        carregarRespostas(dados[1]);
+
+        selecionadas.clear();
+        alternativas.clear();
+
+        if (!questoes.length)
+            throw new Error('Simulado sem questoes.');
+
+        atual = 0;
+
+        const idioma = el('native-language');
+
+        if (idioma)
+            idioma.value = tentativa.idioma;
+
+        el('native-results').hidden = true;
+
+        await desenhar();
+
+        if (tentativa.finalizado_em)
+            await resultado();
+    }
+
+    async function desenhar(){
+        if (!form.isConnected) return;
+
+        const q = questoes[atual];
+
+        if (!q) return;
+
+        travar(true);
+
+        try {
+            if (!alternativas.has(q.questao_id)){
+                alternativas.set(
+                    q.questao_id,
+                    await api.alternativas(q.questao_id)
+                );
+            }
+
+            if (!form.isConnected) return;
+
+            const opcoes = alternativas.get(q.questao_id);
+            const r = respostas.get(q.questao_id);
+            const escolha = r?.alternativa_id ??
+                selecionadas.get(q.questao_id);
+
+            const fechado = Boolean(
+                tentativa.finalizado_em ||
+                tentativa.cancelado_em
+            );
+
+            const imagens = (
+                Array.isArray(q.imagens)
+                    ? q.imagens
+                    : [q.imagem_url]
+            ).map(imagem).filter(Boolean);
+
+            el('native-question-content').innerHTML = `
+                <div class="native-question-title">
+                    <h2>Questao ${q.numero_original}</h2>
+                    <span class="badge">
+                        ${seguro(simulado.area)}
+                    </span>
+                </div>
+
+                ${q.anulada ? `
+                    <p class="notice">
+                        Questao anulada.
+                        Nao entra na contagem de acertos.
+                    </p>` : ''}
+
+                <div class="native-question-images">
+                    ${imagens.map(src => `
+                        <figure>
+                            <img src="${src}"
+                                 alt="Enunciado original">
+                        </figure>
+                    `).join('')}
+                </div>
+
+                ${imagens.length ? `
+                    <button type="button"
+                        class="outline-button"
+                        id="native-zoom">
+                        Ampliar enunciado e figuras
+                    </button>
+                ` : ''}
+
+                <details class="native-text-version"
+                    ${imagens.length ? '' : 'open'}>
+                    <summary>Ler versao em texto</summary>
+                    <pre>${seguro(q.enunciado)}</pre>
+                </details>
+
+                <fieldset class="native-alternatives">
+                    <legend>Marque sua resposta</legend>
+
+                    ${opcoes.map(a => `
+                        <label class="${
+                            r?.alternativa_correta_id === a.id
+                                ? 'answer-correct'
+                                : r && escolha === a.id
+                                    ? 'answer-wrong'
+                                    : ''
+                        }">
+
+                            <input type="radio"
+                                name="questao-online"
+                                value="${a.id}"
+                                ${escolha === a.id
+                                    ? 'checked' : ''}
+                                ${r || q.anulada || fechado
+                                    ? 'disabled' : ''}>
+
+                            <strong>${seguro(a.letra)}</strong>
+
+                            <span class="native-option-content">
+                                ${imagem(a.imagem_url) ? `
+                                    <img class="native-option-image"
+                                        src="${imagem(a.imagem_url)}"
+                                        alt="${seguro(a.texto)}">
+                                ` : seguro(a.texto)}
+                            </span>
+                        </label>
+                    `).join('')}
+                </fieldset>
+            `;
+
+            el('native-zoom')?.addEventListener(
+                'click', () => {
+                    el('native-dialog-title').textContent =
+                        'Questao ' + q.numero_original;
+
+                    el('native-dialog-images').innerHTML =
+                        imagens.map(src =>
+                            `<img src="${src}" alt="Questao ampliada">`
+                        ).join('');
+
+                    el('native-image-dialog').showModal();
+                }
+            );
+
+            el('native-question-content')
+                .querySelectorAll('input[type="radio"]')
+                .forEach(input => {
+                    input.addEventListener('change', () => {
+                        selecionadas.set(
+                            q.questao_id,
+                            Number(input.value)
+                        );
+
+                        status(
+                            'Alternativa selecionada. ' +
+                            'Clique em Conferir resposta para salvar.'
+                        );
+
+                        el('native-check').disabled = false;
+                    });
+                });
+
+            const feedback = el('native-feedback');
+
+            feedback.className = r
+                ? r.acertou ? 'is-correct' : 'is-wrong'
+                : '';
+
+            feedback.textContent = q.anulada
+                ? 'Questao anulada.'
+                : r
+                    ? r.acertou
+                        ? 'Voce acertou!'
+                        : 'Resposta correta: ' + r.letra_correta
+                    : '';
+
+            if (r?.explicacao)
+                feedback.textContent += ' ' + r.explicacao;
+
+            const nav = el('native-question-nav');
+
+            nav.innerHTML = questoes.map((item, i) => {
+                const resposta = respostas.get(item.questao_id);
+
+                const classe = item.anulada
+                    ? 'annulled'
+                    : resposta
+                        ? resposta.acertou
+                            ? 'correct' : 'wrong'
+                        : selecionadas.has(item.questao_id)
+                            ? 'answered' : '';
+
+                return `
+                    <button type="button"
+                        class="${classe}"
+                        data-indice="${i}"
+                        ${i === atual
+                            ? 'aria-current="true"' : ''}>
+                        ${item.numero_original}
+                    </button>`;
+            }).join('');
+
+            nav.querySelectorAll('button').forEach(b => {
+                b.onclick = async () => {
+                    if (ocupado) return;
+                    atual = Number(b.dataset.indice);
+                    await executar(desenhar);
+                };
+            });
+
+            const faltam = pendentes().length;
+            const validas = questoes.filter(q => !q.anulada).length;
+
+            el('native-progress').textContent =
+                `${validas - faltam} de ${validas} questoes validas respondidas`;
+
+            el('native-required').textContent = fechado
+                ? 'Tentativa encerrada.'
+                : faltam
+                    ? `Faltam ${faltam} respostas confirmadas.`
+                    : 'Voce ja pode finalizar o simulado.';
+
+            travar(false);
+
+            el('native-prev').disabled = atual === 0;
+            el('native-next').disabled =
+                atual === questoes.length - 1;
+
+            el('native-check').disabled =
+                fechado || Boolean(r) || q.anulada ||
+                !selecionadas.has(q.questao_id);
+
+            el('native-finish').disabled =
+                fechado || faltam > 0;
+
+            el('native-first-missing').hidden =
+                fechado || faltam === 0;
+
+            if (el('native-language'))
+                el('native-language').disabled =
+                    fechado || respostas.size > 0;
+
+            el('native-question-content')
+                .querySelectorAll('input')
+                .forEach(input => {
+                    input.disabled =
+                        fechado || Boolean(r) || q.anulada;
+                });
+
+        } catch (erro){
+            travar(true);
+            throw erro;
+        }
+    }
+
+    
+async function resultado(){
+        if (!el('native-retry-result')) {
+            const botao = document.createElement('button');
+
+            botao.id = 'native-retry-result';
+            botao.type = 'button';
+            botao.className = 'primary';
+            botao.textContent = 'Tentar novamente';
+            botao.style.marginTop = '20px';
+
+            botao.onclick = () =>
+                el('restart-native').click();
+
+            el('native-results').appendChild(botao);
+        }
+
+        const r = await api.resultado(tentativa.id);
+
+        const validas = questoes.filter(q => !q.anulada).length;
+
+        const percentual = validas
+            ? Math.round(Number(r.acertos) / validas * 100)
+            : 0;
+
+        el('native-results').hidden = false;
+
+        el('exam-feedback').textContent =
+            `${r.acertos} acertos de ${validas} questoes validas (${percentual}%). ` +
+            `${r.erros} erros.`;
+
+        el('exam-review').innerHTML =
+            '<div class="native-review-list">' +
+            questoes.map((q, i) => {
+                const resposta = respostas.get(q.questao_id);
+
+                return `
+                    <button type="button" data-review="${i}"
+                        class="${q.anulada ? '' :
+                            resposta?.acertou
+                                ? 'is-correct' : 'is-wrong'}">
+                        Questao ${q.numero_original} -
+                        ${q.anulada ? 'Anulada' :
+                            resposta?.acertou ? 'Acertou' :
+                            resposta ? 'Errou' : 'Nao respondida'}
+                        ${resposta?.letra_correta
+                            ? ' - Correta: ' +
+                                seguro(resposta.letra_correta)
+                            : ''}
+                    </button>`;
+            }).join('') + '</div>';
+
+        el('exam-review')
+            .querySelectorAll('[data-review]')
+            .forEach(b => {
+                b.onclick = async () => {
+                    atual = Number(b.dataset.review);
+                    await executar(desenhar);
+                    form.scrollIntoView({behavior:'smooth'});
+                };
+            });
+    }
+
+    async function executar(acao){
+        if (ocupado || !form.isConnected) return;
+
+        travar(true);
+
+        try {
+            await acao();
+        } catch (erro){
+            console.error('WeCan - Simulados:', erro);
+            status('Erro: ' + erro.message);
+
+            travar(true);
+
+            const recuperar = document.createElement('button');
+            recuperar.type = 'button';
+            recuperar.className = 'outline-button';
+            recuperar.textContent = 'Recarregar simulado';
+            recuperar.onclick = () => location.reload();
+
+            el('native-storage-status').after(recuperar);
+        }
+    }
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+
+        executar(async () => {
+            if (pendentes().length)
+                throw new Error('Existem questoes pendentes.');
+
+            await api.finalizar(tentativa.id);
+
+            tentativa = await api.buscarTentativa(tentativa.id);
+
+            await desenhar();
+            await resultado();
+
+            status('Simulado finalizado no banco de dados.');
+
+            el('native-results').scrollIntoView({
+                behavior:'smooth'
+            });
+        });
+    });
+
+    el('native-check').onclick = () => executar(async () => {
+        const q = questoes[atual];
+
+        const alternativa = selecionadas.get(q.questao_id);
+
+        if (!alternativa || respostas.has(q.questao_id)){
+            await desenhar();
+            return;
+        }
+
+        await api.responder(
+            tentativa.id,
+            q.questao_id,
+            alternativa
+        );
+
+        carregarRespostas(
+            await api.respostas(tentativa.id)
+        );
+
+        selecionadas.delete(q.questao_id);
+
+        await desenhar();
+
+        status('Resposta salva no Supabase.');
+    });
+
+    el('native-prev').onclick = () => executar(async () => {
+        atual = Math.max(0, atual - 1);
+        await desenhar();
+    });
+
+    el('native-next').onclick = () => executar(async () => {
+        atual = Math.min(questoes.length - 1, atual + 1);
+        await desenhar();
+    });
+
+    el('native-first-missing').onclick = () =>
+        executar(async () => {
+            const primeira = pendentes()[0];
+
+            if (primeira)
+                atual = questoes.indexOf(primeira);
+
+            await desenhar();
+        });
+
+    el('restart-native').onclick = () => {
+        if (ocupado) return;
+
+        if (!window.confirm(
+            'Deseja iniciar uma nova tentativa? ' +
+            'O historico anterior sera preservado.'
+        )) return;
+
+        executar(async () => {
+            const id = await api.refazer(
+                simulado.id,
+                tentativa.idioma
+            );
+
+            await carregar(id);
+            status('Nova tentativa criada no Supabase.');
+        });
+    };
+
+    if (el('native-language')){
+        el('native-language').onchange = () =>
+            executar(async () => {
+                const idioma = el('native-language').value;
+
+                const id = await api.iniciar(
+                    simulado.id, idioma
+                );
+
+                await carregar(id);
+                status('Idioma atualizado.');
+            });
+    }
+
+    el('native-close-image').onclick = () =>
+        el('native-image-dialog').close();
+
+    if (el('native-periodic-table')){
+        el('native-periodic-table').onclick = () =>
+            showNativeExamImages(
+                'Tabela periodica',
+                [unespPeriodicTable]
+            );
+    }
+
+    await executar(async () => {
+        if (!api)
+            throw new Error('Integracao nao carregada.');
+
+        status('Carregando simulado do Supabase...');
+
+        simulado = await api.buscarSimulado(form.dataset.exam);
+
+        const historico = await api.historico();
+
+        const anteriores = historico.filter(t =>
+            t.simulado_id === simulado.id &&
+            !t.cancelado_em
+        );
+
+        const aberta = anteriores.find(t => !t.finalizado_em);
+
+        const anterior = aberta || anteriores[0];
+
+        const id = anterior
+            ? anterior.id
+            : await api.iniciar(simulado.id);
+
+        await carregar(id);
+
+        status('Simulado conectado ao Supabase.');
+    });
 }
