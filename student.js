@@ -834,6 +834,12 @@ function lerMinutosEstudadosWeCan(){
 
             if(error) throw error;
 
+            console.log('WeCan - Registro automatico:', {
+    aceito: data,
+    origem: sessao.origem,
+    segundos: (fim - inicio) / 1000
+});
+
             if(data === true){
                 await carregarHorasWeCan(sessao.usuario);
 

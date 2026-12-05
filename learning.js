@@ -954,6 +954,7 @@ async function carregarAulasBancoWeCan(route){
 }
 
 function bindLearning(route){
+
   carregarAulasBancoWeCan(route);
  document.querySelectorAll('[data-study-map-target]').forEach(trigger=>trigger.addEventListener('click',e=>{
    e.preventDefault();
