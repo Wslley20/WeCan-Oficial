@@ -46,7 +46,7 @@ function studentPage(route){const stats=localStats(),p=profileData();
  if(route==='agenda'){title='Minha agenda';subtitle='Escolha os dias, horários e a duração dos seus estudos.';body=agendaPage();}
  if(route==='meus-simulados'){title='Meus simulados';subtitle='Continue suas provas e acompanhe seus resultados.';body=statCards([['Concluídos',stats.completed.length],['Em andamento',stats.sessions.filter(s=>!s.completed).length],['Questões respondidas',stats.answered]])+`<div class="student-actions"><a class="button" href="#simulados">＋ Fazer novo simulado</a></div>`+(stats.sessions.length?`<div class="student-results">${stats.sessions.map(s=>{const e=exams.find(e=>e.id===s.exam),n=Object.keys(s.answers||{}).length,total=e.end-e.start+1;return `<article class="panel"><span class="badge">${s.completed?'Concluído':'Em andamento'}</span><h2>${e.title}</h2><p>${n} de ${total} questões respondidas</p><progress max="${total}" value="${n}"></progress>${s.completed?`<p>${s.result.hits} de ${s.result.valid} acertos · ${dateLabel(s.updated)}</p>`:''}<a class="button" href="#prova-${e.id}">${s.completed?'Rever respostas':'Continuar simulado'} →</a></article>`;}).join('')}</div>`:emptyState('Seu primeiro simulado está esperando','Você ainda não começou uma prova. Escolha uma área e teste seus conhecimentos.','simulados','Escolher simulado'));}
  if(route==='minhas-redacoes'){title='Minhas redações';subtitle='Continue seus textos e revise suas ideias.';body=statCards([['Rascunhos',stats.essays.length],['Em análise',0],['Corrigidas',0]])+`<div class="student-actions"><a class="button" href="#redacao">＋ Escrever nova redação</a></div>`+(stats.essays.length?`<div class="student-results">${stats.essays.map(d=>`<article class="panel"><span class="badge">Rascunho</span><h2>${esc(essayTitle(d.theme))}</h2><p>Salvo em ${dateLabel(d.updated)}</p><a class="button" href="#texto-${esc(d.id)}">Abrir texto →</a></article>`).join('')}</div>`:emptyState('Suas ideias merecem espaço','Você ainda não salvou uma redação. Escolha um tema e comece seu primeiro rascunho.','redacao','Escrever redação'))+`<p class="notice">A correção por IA ainda será integrada. Nenhum texto aparece como corrigido sem avaliação.</p>`;}
- if(route==='progresso'){title='Meu progresso';subtitle='Acompanhe sua evolução e descubra o que revisar.';body=statCards([['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Estudos concluídos',lerAgendaWeCan().filter(s=>s.done).length],['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes?emptyState('Vamos dar o primeiro passo?','Quando você fizer um simulado ou concluir um estudo na agenda, seu progresso aparecerá aqui.'): `<div class="student-two"><section class="panel"><h2>Desempenho por área</h2>${exams.filter(e=>e.id!=='enem').map(e=>{const s=stats.completed.find(s=>s.exam===e.id);return `<div class="performance-row"><span>${e.title.replace('Simulado de ','')}</span>${s?`<progress max="${s.result.valid}" value="${s.result.hits}"></progress><strong>${Math.round(s.result.hits/s.result.valid*100)}%</strong>`:'<small>Ainda não realizado</small>'}</div>`;}).join('')}</section><section class="panel"><h2>Sua meta semanal</h2><p>${Number(p.goal)||5} horas de estudo planejadas por semana.</p><a class="button" href="#agenda">Organizar meus estudos →</a><p>As horas reais serão contabilizadas pelas sessões de estudo.</p></section></div>`);}
+ if(route==='progresso'){title='Meu progresso';subtitle='Acompanhe sua evolução e descubra o que revisar.';body=statCards([['Tempo concluído',`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}min`],['Estudos concluídos',lerAgendaWeCan().filter(s=>s.done).length],['Acertos nos simulados',stats.valid?`${Math.round(stats.hits/stats.valid*100)}%`:'—'],['Redações salvas',stats.essays.length]])+(!stats.answered&&!stats.minutes?emptyState('Vamos dar o primeiro passo?','Quando você fizer um simulado ou concluir um estudo na agenda, seu progresso aparecerá aqui.'): `<div class="student-two"><section class="panel"><h2>Desempenho por área</h2>${exams.filter(e=>e.id!=='enem').map(e=>{const s=stats.completed.find(s=>s.exam===e.id);return `<div class="performance-row"><span>${e.title.replace('Simulado de ','')}</span>${s?`<progress max="${s.result.valid}" value="${s.result.hits}"></progress><strong>${Math.round(s.result.hits/s.result.valid*100)}%</strong>`:'<small>Ainda não realizado</small>'}</div>`;}).join('')}</section></div>`);}
  if(route==='configuracoes'){title='Configurações';subtitle='Personalize sua experiência de estudo.';const prefs=localRead('wecan-preferences',{});body=`<form id="preferences-form"><div class="student-two"><section class="panel"><h2>☼ Aparência</h2><label>Tema do site</label><div class="setting-options">${[['light','☼ Claro'],['dark','☾ Escuro'],['system','▣ Sistema']].map(([v,t])=>`<label><input type="radio" name="theme" value="${v}" ${(localStorageSafe('wecan-theme')||'dark')===v?'checked':''}>${t}</label>`).join('')}</div><label for="text-size">Tamanho do texto</label><select name="font" id="text-size"><option value="small" ${prefs?.font==='small'?'selected':''}>Pequena</option><option value="medium" ${!['small','large'].includes(prefs?.font)?'selected':''}>Média</option><option value="large" ${prefs?.font==='large'?'selected':''}>Grande</option></select></section><section class="panel"><h2>Privacidade e preferências</h2><label class="check-row"><input type="checkbox" name="ranking" ${prefs?.ranking?'checked':''}>Participar do ranking dos estudantes</label><p>Ao participar, seu primeiro nome e tempo de estudo aparecem na classificacao. Voce pode desativar essa opcao quando quiser.</p><a class="text-link" href="#privacidade">Informações de privacidade →</a></section></div><div class="form-actions"><button class="primary">Salvar preferências</button></div><p id="student-status" role="status"></p></form>${accountSettings()}`;}
  if(route.startsWith('texto-')){const draft=stats.essays.find(d=>String(d.id)===route.slice(6));title='Minha redação';subtitle='Seu rascunho salvo.';body=draft?`<section class="panel"><h2>${esc(essayTitle(draft.theme))}</h2><pre class="saved-essay">${esc(draft.text||'')}</pre><a class="button" href="${esc(essayDraftRoute(draft.id))}">Continuar escrevendo →</a></section>`:emptyState('Texto não encontrado','Escolha um dos seus rascunhos salvos.','minhas-redacoes','Ver minhas redações');}
  return studentFrame(route,title,subtitle,body);
@@ -195,6 +195,7 @@ async function carregarRankingWeCan(periodo = 'geral') {
 function applyStudentPreferences(){const p=localRead('wecan-preferences',{});document.documentElement.dataset.textSize=['small','large'].includes(p?.font)?p.font:'medium';}
 applyStudentPreferences();
 function bindStudent(route){
+    void carregarMetaSemanalWeCan(route);
   // WECAN_FOGUINHO_PERFIL
   if (route === 'perfil' && typeof carregarFoguinhoWeCan === 'function') {
     carregarFoguinhoWeCan();
@@ -933,4 +934,246 @@ function atualizarEntradaAgendaWeCan(route){
             agendaUsuarioWeCan = null;
         }
     }
+}
+
+// WECAN_METAS_SEMANAIS
+
+function semanaMetaWeCan(){
+    const partes = new Intl.DateTimeFormat('en-CA',{
+        timeZone:'America/Sao_Paulo',
+        year:'numeric',
+        month:'2-digit',
+        day:'2-digit'
+    }).formatToParts(new Date());
+
+    const valor = tipo => Number(
+        partes.find(p => p.type === tipo).value
+    );
+
+    const data = new Date(Date.UTC(
+        valor('year'),
+        valor('month') - 1,
+        valor('day')
+    ));
+
+    data.setUTCDate(
+        data.getUTCDate() - (data.getUTCDay()+6)%7
+    );
+
+    return data.toISOString().slice(0,10);
+}
+
+function formatarMetaWeCan(minutos){
+    const total = Math.floor(Number(minutos)||0);
+
+    return `${Math.floor(total/60)}h ${total%60}min`;
+}
+
+async function carregarMetaSemanalWeCan(route){
+    if(!['painel','progresso','perfil'].includes(route)) return;
+
+    const usuario = activeLocalAccount()?.id;
+    const db = window.wecanSupabase;
+
+    if(!usuario || !db || wecanAdmin === true) return;
+
+    const raiz = document.querySelector('#profile-form');
+
+    if(route === 'perfil' && raiz){
+        const campo = raiz.querySelector('#profile-goal');
+
+        if(campo){
+            campo.readOnly = true;
+            campo.removeAttribute('name');
+
+            const aviso = document.createElement('a');
+            aviso.href = '#progresso';
+            aviso.className = 'text-link';
+            aviso.textContent = 'Editar minha meta semanal';
+
+            campo.after(aviso);
+
+            const {data,error} = await db
+                .from('metas_estudo')
+                .select('minutos_meta')
+                .eq('usuario_id',usuario)
+                .lte('semana_inicio',semanaMetaWeCan())
+                .order('semana_inicio',{ascending:false})
+                .limit(1)
+                .maybeSingle();
+
+            if(!error && campo.isConnected){
+                campo.value = (data?.minutos_meta || 300)/60;
+            }
+        }
+
+        return;
+    }
+
+    const main = document.querySelector('main');
+
+    if(!main || document.querySelector('#wecan-meta-semanal')) return;
+
+    const destino = main.querySelector('.student-content')
+        || main.querySelector('.student-two')?.parentElement
+        || main;
+
+    const painel = document.createElement('section');
+
+    painel.id = 'wecan-meta-semanal';
+    painel.className = 'panel';
+    painel.style.marginTop = '20px';
+
+    painel.innerHTML = `
+        <h2>Minha meta semanal</h2>
+        <p>Segunda-feira a domingo</p>
+
+        <form id="wecan-meta-form">
+            <label for="wecan-meta-horas">
+                Meta de estudo (horas por semana)
+            </label>
+            <input id="wecan-meta-horas"
+                type="number"
+                min="1" max="80" step="any"
+                value="5" required>
+
+            <button class="primary" type="submit">
+                Salvar meta
+            </button>
+        </form>
+
+        <h3 id="wecan-meta-tempo">Carregando...</h3>
+
+        <progress id="wecan-meta-barra"
+            max="100" value="0"
+            style="width:100%;height:16px;accent-color:#1685ec">
+        </progress>
+
+        <p id="wecan-meta-status" role="status"></p>
+    `;
+
+    destino.appendChild(painel);
+
+    const campo = painel.querySelector('#wecan-meta-horas');
+    const status = painel.querySelector('#wecan-meta-status');
+    const botao = painel.querySelector('button');
+
+    campo.disabled = true;
+    botao.disabled = true;
+
+    const ativo = () =>
+        painel.isConnected &&
+        activeLocalAccount()?.id === usuario;
+
+    async function atualizar(){
+        const {data,error} = await db.rpc(
+            'progresso_meta_semanal'
+        );
+
+        if(error) throw error;
+        if(!ativo()) return;
+
+        const meta = data?.[0];
+
+        if(!meta){
+            throw new Error('Meta semanal nao encontrada.');
+        }
+
+        const estudados = Number(meta.minutos_estudados);
+        const objetivo = Number(meta.minutos_meta);
+        const percentual = Number(meta.percentual);
+
+        campo.value = objetivo/60;
+
+        painel.querySelector('#wecan-meta-tempo')
+            .textContent =
+                `${formatarMetaWeCan(estudados)} / ${formatarMetaWeCan(objetivo)}`;
+
+        painel.querySelector('#wecan-meta-barra')
+            .value = Math.min(100,percentual);
+
+        status.textContent = percentual >= 100
+            ? 'Parabéns! Você atingiu sua meta semanal!'
+            : `${percentual.toFixed(1)}% concluído. Faltam ${formatarMetaWeCan(Math.ceil(objetivo-estudados))}.`;
+    }
+
+    try{
+        const semana = semanaMetaWeCan();
+
+        const {data,error} = await db
+            .from('metas_estudo')
+            .select('minutos_meta,semana_inicio')
+            .eq('usuario_id',usuario)
+            .lte('semana_inicio',semana)
+            .order('semana_inicio',{ascending:false})
+            .limit(1)
+            .maybeSingle();
+
+        if(error) throw error;
+        if(!ativo()) return;
+
+        if(data?.semana_inicio !== semana){
+            const resultado = await db
+                .from('metas_estudo')
+                .upsert({
+                    usuario_id:usuario,
+                    semana_inicio:semana,
+                    minutos_meta:data?.minutos_meta || 300
+                },{
+                    onConflict:'usuario_id,semana_inicio',
+                    ignoreDuplicates:true
+                });
+
+            if(resultado.error) throw resultado.error;
+        }
+
+        await atualizar();
+
+        campo.disabled = false;
+        botao.disabled = false;
+
+    }catch(error){
+        console.error('WeCan: meta semanal',error);
+        status.textContent = 'Não foi possível carregar a meta.';
+        return;
+    }
+
+    painel.querySelector('form')
+        .addEventListener('submit',async evento => {
+            evento.preventDefault();
+
+            if(!ativo()) return;
+
+            const minutos = Math.round(Number(campo.value)*60);
+
+            if(!Number.isInteger(minutos) ||
+               minutos < 60 || minutos > 4800){
+                status.textContent = 'Escolha entre 1 e 80 horas.';
+                return;
+            }
+
+            botao.disabled = true;
+
+            try{
+                const {error} = await db
+                    .from('metas_estudo')
+                    .upsert({
+                        usuario_id:usuario,
+                        semana_inicio:semanaMetaWeCan(),
+                        minutos_meta:minutos
+                    },{
+                        onConflict:'usuario_id,semana_inicio'
+                    });
+
+                if(error) throw error;
+
+                await atualizar();
+
+            }catch(error){
+                console.error('WeCan: salvar meta',error);
+                status.textContent = 'Não foi possível salvar a meta.';
+            }finally{
+                botao.disabled = false;
+            }
+        });
 }
