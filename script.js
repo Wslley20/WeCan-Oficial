@@ -100,14 +100,14 @@ function render(dadosOnline){
     const s=subjects[Number(route.at(-1))];
     main.innerHTML=page(s[0],s[1],'<div class="notice">A biblioteca de aulas desta área será cadastrada na próxima etapa do projeto.</div><div class="actions"><a class="button" href="#simulados">Praticar agora</a><a class="text-link" href="#aulas">Ver outras áreas</a></div>');
   }else if(route==='simulados')main.innerHTML=page('Pratique. Descubra. Evolua.','Minissimulado de demonstração • 3 questões autorais de conhecimentos básicos. Não são questões oficiais do ENEM.',`<form id="quiz">${questions.map((q,i)=>`<fieldset><legend>${i+1}. ${q.text}</legend>${q.options.map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}" required> ${o}</label>`).join('')}</fieldset>`).join('')}<button class="primary">Conferir respostas</button><div id="feedback" role="status"></div></form>`);
-  else if(route==='redacao')main.innerHTML=page('Suas ideias começam aqui.','Tema de prática: Os desafios do combate à desinformação no Brasil.',`<p class="notice">Nesta etapa, você pode escrever e salvar um rascunho neste navegador. A correção ainda não está disponível. Não há envio para professores.</p><label for="essay">Sua redação</label><textarea id="essay" placeholder="Escreva seu título e comece sua redação…"></textarea><p id="word-count" role="status"></p><button class="primary" id="save-essay">Salvar rascunho neste navegador</button><p id="feedback" role="status"></p>`);
+  else if(route==='redacao')main.innerHTML=essayPage(route);
   else if(authRoutes.has(route))main.innerHTML=authPage(route);
   else if(route==='professores')main.innerHTML=page('Professores no WhatsApp','Entre no grupo para tirar dúvidas e trocar conhecimentos.',`<div class="actions"><a class="button" href="https://chat.whatsapp.com/J96qu6RKXxHAwBQ630x8LF" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp</a></div>`);
   else if(route==='comunidade')main.innerHTML=pending('Aprender também é trocar.','O futuro espaço de encontro entre estudantes e professores.','Chat em desenvolvimento. As conversas precisarão de contas, banco de dados e regras de moderação antes de serem disponibilizadas.');
   else if(route==='ranking')main.innerHTML=pending('Cada avanço conta.','Aqui ficará o ranking de resultados dos estudantes.','Ainda não há classificação. Ela será calculada a partir dos resultados reais quando as contas estiverem conectadas.');
   else if(route==='faculdades')main.innerHTML=collegesPage();
   else if(route==='sobre')main.innerHTML=page('Sobre o WeCan','Um projeto de estudantes para estudantes.','<p>O WeCan está sendo desenvolvido para reunir materiais de estudo, prática de questões e preparação para ENEM e vestibulares em um espaço simples de usar.</p>');
-  else if(route==='ajuda')main.innerHTML=page('Como podemos ajudar?','Conheça esta primeira versão.', '<details><summary>Preciso de uma conta para estudar?</summary><p>As atividades estão abertas nesta etapa. Você pode navegar sem fazer login.</p></details><details><summary>Onde fica meu rascunho?</summary><p>No armazenamento local deste navegador, ao clicar em salvar. Não é compartilhado entre aparelhos e pode ser apagado ao limpar os dados do navegador.</p></details>');
+  else if(route==='ajuda')main.innerHTML=page('Como podemos ajudar?','Conheça esta primeira versão.', '<details><summary>Preciso de uma conta para estudar?</summary><p>As atividades estão abertas nesta etapa. Você pode navegar sem fazer login.</p></details><details><summary>Onde fica meu rascunho?</summary><p>Suas redações são armazenadas no banco de dados do WeCan e vinculadas à sua conta. Você pode acessá-las em outros dispositivos ao entrar com a mesma conta.</p></details>');
   else if(route==='privacidade')main.innerHTML=page('Pol&iacute;tica de Privacidade e LGPD','O WeCan valoriza a sua privacidade e a prote&ccedil;&atilde;o dos seus dados pessoais.', `
     <p>Esta Pol&iacute;tica de Privacidade tem como objetivo apresentar, de forma transparente, como o WeCan coleta, utiliza e protege as informa&ccedil;&otilde;es de seus usu&aacute;rios, considerando os princ&iacute;pios da Lei Geral de Prote&ccedil;&atilde;o de Dados Pessoais (Lei n&ordm; 13.709/2018 &mdash; LGPD).</p>
 
@@ -127,7 +127,7 @@ function render(dadosOnline){
 
     <p><a class="text-link" href="#cadastro">Ir para o cadastro</a> &middot; <a class="text-link" href="#estudante">Voltar ao login</a></p>
 
-    <button class="primary" id="clear-essay">Apagar rascunhos deste navegador</button>
+    <a class="button" href="#redacao-textos">Gerenciar minhas redações</a>
     <p id="feedback" role="status"></p>
     `);
   else main.innerHTML=page('Página não encontrada','Este endereço não existe no WeCan.','<a class="button" href="#inicio">Voltar ao início</a>');
@@ -175,19 +175,7 @@ function bindEvents(){
     const corrections=questions.map((q,i)=>{const ok=Number(data.get('q'+i))===q.correct;if(ok)hits++;return `${i+1}: ${ok?'acertou':'resposta correta: '+q.options[q.correct]}`;});
     document.querySelector('#feedback').textContent=`Você acertou ${hits} de ${questions.length}. ${corrections.join(' • ')}.`;
   });
-  const essay=document.querySelector('#essay');
-  if(essay){try{essay.value=wecanStorage.getItem('wecan-essay') || '';}catch{}const count=()=>document.querySelector('#word-count').textContent=`${essay.value.trim()?essay.value.trim().split(/\s+/).length:0} palavras`;count();essay.addEventListener('input',count);}
-  document.querySelector('#save-essay')?.addEventListener('click',()=>{try{wecanStorage.setItem('wecan-essay',essay.value);document.querySelector('#feedback').textContent='Rascunho salvo neste navegador.';}catch{document.querySelector('#feedback').textContent='O navegador bloqueou o salvamento. Copie seu texto para um arquivo.';}});
-  document.querySelector('#clear-essay')?.addEventListener('click', () => {
-    if (!window.confirm('Apagar todos os rascunhos de redação salvos neste navegador?')) return;
-    const feedback = document.querySelector('#feedback');
-    try {
-      for (const key of ['wecan-essay', 'wecan-draft-v2', 'wecan-active-essay', 'wecan-essays']) wecanStorage.removeItem(key);
-      feedback.textContent = 'Rascunhos apagados.';
-    } catch {
-      feedback.textContent = 'Não foi possível acessar o armazenamento.';
-    }
-  });
+
   document.querySelector('#login')?.addEventListener('submit',e=>{e.preventDefault();document.querySelector('#password').value='';document.querySelector('#feedback').textContent='Interface de demonstração: a autenticação será conectada em uma próxima etapa.';});
 }
 document.querySelector('#menu-toggle').addEventListener('click',e=>{const open=document.querySelector('nav').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open));});
