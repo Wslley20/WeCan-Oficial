@@ -12,11 +12,11 @@
     catch { document.documentElement.dataset.theme = 'dark'; }
   </script>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=20261205-92">
   <link rel="stylesheet" href="auth.css">
   <link rel="stylesheet" href="learning.css">
   <link rel="stylesheet" href="student.css">
-  <script src="dashboard.js" defer></script>
+  <script src="dashboard.js?v=20261205-89" defer></script>
   <script src="auth.js" defer></script>
   <script src="admin.js" defer></script>
   <script src="local-account.js" defer></script>
@@ -27,10 +27,11 @@
   <script src="unesp-exam.js" defer></script>
   <script src="simulados-db.js?v=20261205-83" defer></script>
   <script src="native-exam.js?v=20261205-83" defer></script>
-  <script src="student.js?v=20261205-83" defer></script>
-  <script src="colleges.js" defer></script>
+  <script src="student.js?v=20261206-95" defer></script>
+  <script src="faculdades-db.js?v=20261206-94" defer></script>
+   <script src="colleges.js?v=20261206-96" defer></script>
   
-  <script src="script.js?v=20261205-85" defer></script>
+  <script src="script.js?v=20261205-89" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjMDcxNTIyIi8+PHRleHQgeD0iNTAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjY4IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjMjY5Y2Y1Ij5XPC90ZXh0Pjwvc3ZnPg==">
@@ -42,7 +43,7 @@
     <a href="#inicio" class="logo" aria-label="WeCan, início"><span class="brand-name">We<span>Can</span></span></a>
     <button id="menu-toggle" class="mobile" aria-expanded="false" aria-controls="menu">Menu ☰</button>
     <nav id="menu" aria-label="Menu principal">
-      <a href="#inicio">Início</a><a href="#aulas">Disciplinas</a><a href="#simulados">Simulados</a><a href="#redacao">Redação</a>
+      <a href="#inicio">Início</a><a href="#aulas">Disciplinas</a><a href="#simulados">Simulados</a><a href="#redacao">Redação</a><a href="#faculdades">Faculdades</a>
     </nav>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ativar tema claro" aria-pressed="false"><span class="theme-sun" aria-hidden="true">☼</span><span class="theme-moon" aria-hidden="true">☾</span></button>
     <a class="account" href="#painel"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>Área do estudante</span></a>

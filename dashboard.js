@@ -1,4 +1,4 @@
-﻿// Tema global: funciona em todas as telas e preserva a escolha no navegador.
+// Tema global: funciona em todas as telas e preserva a escolha no navegador.
 const themeButton = document.querySelector('#theme-toggle');
 function syncThemeButton(){
   const isLight = document.documentElement.dataset.theme === 'light';
@@ -49,7 +49,7 @@ const ticks=items=>`<ul class="benefits">${items.map(t=>`<li><span>✓</span>${t
 function practiceCard(title,description,icon,route,items,button){return `<article class="practice-card"><div class="mini-head"><span class="app-icon ${icon==='edit'?'teal':'electric'}">${dashboardIcon(icon)}</span><div><h3>${title}</h3><p>${description}</p></div></div>${ticks(items)}<a class="button" href="#${route}">${button} →</a></article>`;}
 function dashboardHome(){
   const ordered=Object.entries(curriculum);
-  return `<div class="dashboard"><section class="dash-hero"><div class="hero-title"><h1>Seu próximo passo<br>é a <em>aprovação.</em></h1><p>Aprenda, pratique e organize sua jornada até a universidade.</p></div>${capArt()}<div class="college-box"><h2>Encontre a faculdade ideal para você</h2><form id="college-search"><div><label for="city">${dashboardIcon('pin')}Sua cidade ou CEP</label><input id="city" placeholder="Ex.: São Paulo, SP ou CEP" required><button class="location-link" type="button" id="use-location">↗ Usar minha localização</button></div><div><label for="course">${dashboardIcon('cap')}Curso desejado</label><input id="course" placeholder="Curso de interesse (opcional)"></div><button class="primary">⌕ &nbsp; Buscar faculdades</button></form><p class="college-status" id="college-status" role="status">Pesquise por cidade/UF, CEP ou localização. Os resultados aparecem aqui.</p></div></section>
+  return `<div class="dashboard"><section class="dash-hero"><div class="hero-title"><h1>Seu próximo passo<br>é a <em>aprovação.</em></h1><p>Aprenda, pratique e organize sua jornada até a universidade.</p></div>${capArt()}${collegeSearchInterface()}</section>
   <div class="dashboard-columns"><div class="main-column"><section class="panel support-panel"><h2>Conte com apoio para aprender</h2><p>Conheça os espaços de apoio planejados para o WeCan.</p><div class="support-grid"><article class="practice-card"><div class="mini-head"><span class="app-icon green">${dashboardIcon('chat')}</span><div><h3>Professores no WhatsApp</h3><p>Apoio e troca de conhecimentos.</p></div></div><a class="button" href="#professores">Ver grupo →</a></article><article class="practice-card"><div class="mini-head"><span class="app-icon orange">${dashboardIcon('trophy')}</span><div><h3>Ranking dos alunos</h3><p>Acompanhe sua evolução.</p></div></div><p class="coming">Disponível após integrar contas</p><a class="button" href="#ranking">Ver ranking →</a></article></div></section>
   <section class="panel"><h2>Pratique e evolua para o ENEM</h2><p>Simulados e redação para avançar na sua preparação.</p><div class="practice-grid">${practiceCard('Simulados','Comece com questões e confira seus acertos.','chat','simulados',['Provas do ENEM e da UNESP','Correção por questão','Resultado ao finalizar'],'Praticar agora')}${practiceCard('Redação','Organize suas ideias em um espaço para escrever.','edit','redacao',['Tema de prática','Contador de palavras','Rascunho salvo neste navegador'],'Começar a escrever')}</div></section>
   <section class="panel disciplines-panel"><div class="panel-title"><div><h2>Explore por disciplina</h2><p>Escolha uma matéria e comece a aprender.</p></div><a class="outline-link" href="#aulas">Ver todas as disciplinas →</a></div><div class="dash-disciplines">${ordered.map(([key,discipline])=>`<a class="dash-discipline" href="#area-${key}"><span class="app-icon ${discipline.tone}">${subjectIcon(discipline.icon)}</span><h3>${discipline.title}</h3><span>Explorar conteúdos →</span></a>`).join('')}</div></section></div>
@@ -231,3 +231,135 @@ async function carregarFoguinhoWeCan() {
     }
 }
 
+
+
+function collegeSearchInterface(){
+    return `<div class="college-box">
+<h2>Encontre a faculdade ideal para você</h2>
+
+<form id="college-search" class="wecan-college-form">
+
+    <div class="college-field">
+        <label for="course">
+            ${dashboardIcon('cap')} Curso desejado
+        </label>
+
+        <select id="course" required>
+            <option value="">Carregando cursos...</option>
+        </select>
+    </div>
+
+    <div class="college-field">
+        <label for="city">
+            ${dashboardIcon('pin')} Sua cidade ou CEP
+        </label>
+
+        <input id="city"
+               placeholder="Ex.: São Paulo, SP ou CEP">
+
+        <button class="location-link"
+                type="button"
+                id="use-location">
+            Usar minha localização
+        </button>
+
+        <small>Localização opcional.</small>
+    </div>
+
+    <div class="college-field">
+        <label for="college-category">
+            Tipo de instituição
+        </label>
+
+        <select id="college-category">
+            <option value="todas">Todas</option>
+            <option value="publica">Pública</option>
+            <option value="privada">Privada</option>
+        </select>
+    </div>
+
+    <div class="college-field">
+        <label for="college-modality">
+            Modalidade
+        </label>
+
+        <select id="college-modality">
+            <option value="">Todas</option>
+            <option value="presencial">Presencial</option>
+            <option value="ead">EAD</option>
+            <option value="semipresencial">
+                Semipresencial
+            </option>
+        </select>
+    </div>
+
+    <div class="college-field">
+        <label for="college-price">
+            Mensalidade máxima (R$)
+        </label>
+
+        <input id="college-price"
+               type="number"
+               min="0"
+               step="0.01"
+               placeholder="Sem limite">
+
+        <small>Informe 0 para cursos gratuitos.</small>
+    </div>
+
+    <div class="college-field">
+        <label for="college-radius">
+            Distância máxima
+        </label>
+
+        <select id="college-radius">
+            <option value="">Sem limite</option>
+            <option value="5">5 km</option>
+            <option value="10">10 km</option>
+            <option value="25">25 km</option>
+            <option value="50">50 km</option>
+            <option value="100">100 km</option>
+            <option value="200">200 km</option>
+        </select>
+    </div>
+
+    <div class="college-field">
+        <label for="college-priority">
+            Priorizar resultados por
+        </label>
+
+        <select id="college-priority">
+            <option value="distancia">Proximidade</option>
+            <option value="qualidade">
+                Qualidade acadêmica
+            </option>
+            <option value="preco">
+                Menor mensalidade
+            </option>
+        </select>
+    </div>
+
+    <div class="college-field college-search-action">
+        <button class="primary" type="submit" disabled>
+            Buscar faculdades
+        </button>
+    </div>
+
+</form>
+
+<p class="college-status"
+   id="college-status"
+   role="status">
+    Consulte cursos e instituições do estado de São Paulo.
+</p>
+
+</div>`;
+}
+
+function collegesPage(){
+    return page(
+        'Encontre sua faculdade',
+        'Explore oportunidades de ensino superior no estado de São Paulo.',
+        collegeSearchInterface()
+    );
+}

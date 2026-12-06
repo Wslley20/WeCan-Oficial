@@ -1,4 +1,4 @@
-﻿/* Tokens de tema: todos os painéis usam as mesmas variáveis. */
+/* Tokens de tema: todos os painéis usam as mesmas variáveis. */
 :root,[data-theme="dark"]{color-scheme:dark;--bg:#050d15;--surface:#0b1825;--inset:#0d1c2d;--border:#234461;--text:#f4f7ff;--secondary:#b4c7dc;--accent:#38bfff;--blue:#0665ff;--shadow:0 12px 32px #0002;--hero-base:#071c4c;--hero-text:#fff;--hero-soft:#dceaff}
 [data-theme="light"] {
   color-scheme: light;
@@ -64,3 +64,646 @@ html{background:var(--bg)}body{background:var(--bg);color:var(--text)}body,p,a,b
     min-height: 2em;
 }
 
+
+
+/* WECAN - FACULDADES SUPABASE */
+
+.college-box .wecan-college-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.wecan-college-form .college-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.wecan-college-form label {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.wecan-college-form input,
+.wecan-college-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid rgba(100, 150, 220, 0.28);
+    border-radius: 10px;
+    background: #101e32;
+    color: #e7efff;
+    font: inherit;
+    outline: none;
+}
+
+.wecan-college-form input:focus,
+.wecan-college-form select:focus {
+    border-color: #4294ff;
+    box-shadow: 0 0 0 3px rgba(66, 148, 255, 0.15);
+}
+
+.wecan-college-form small {
+    opacity: 0.75;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.wecan-college-form .location-link {
+    align-self: flex-start;
+    text-align: left;
+}
+
+.wecan-college-form .college-search-action {
+    justify-content: flex-end;
+    align-self: end;
+}
+
+.wecan-college-form .college-search-action .primary {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 10px;
+}
+
+.wecan-college-form button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.college-results {
+    margin-top: 24px;
+    scroll-margin-top: calc(
+        var(--site-header-height, 80px) + 20px
+    );
+}
+
+.college-results[hidden] {
+    display: none !important;
+}
+
+.college-results h2 {
+    margin-bottom: 10px;
+}
+
+.college-results .college-result {
+    padding: 22px;
+    margin: 16px 0;
+    border-radius: 14px;
+    border: 1px solid rgba(100, 150, 220, 0.2);
+    background: rgba(24, 49, 82, 0.35);
+    overflow-wrap: anywhere;
+}
+
+.college-result h3 {
+    font-size: 1.12rem;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+.college-result p {
+    font-size: 0.92rem;
+    line-height: 1.6;
+    margin: 7px 0;
+}
+
+.college-result .badge {
+    display: inline-flex;
+    width: fit-content;
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin: 6px 0;
+    background: rgba(66, 148, 255, 0.15);
+    color: #93c5fd;
+}
+
+.college-result details {
+    border-top: 1px solid rgba(100, 150, 220, 0.2);
+    margin-top: 16px;
+    padding-top: 12px;
+}
+
+.college-result summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 7px 0;
+}
+
+.college-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0;
+}
+
+.college-pagination button {
+    padding: 10px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.college-pagination button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.college-results .source-note {
+    font-size: 0.8rem;
+    opacity: 0.75;
+    line-height: 1.6;
+}
+
+/* Tema claro */
+
+[data-theme="light"] .wecan-college-form input,
+[data-theme="light"] .wecan-college-form select {
+    background: #edf4ff;
+    color: #142b48;
+    border-color: #bdcee6;
+}
+
+[data-theme="light"] .college-results .college-result {
+    background: #edf4ff;
+    border-color: #ceddf0;
+    color: #142b48;
+}
+
+[data-theme="light"] .college-result .badge {
+    background: #d6e7ff;
+    color: #174b9b;
+}
+
+/* Responsividade */
+
+@media (max-width: 650px) {
+
+    .college-box .wecan-college-form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .college-results .college-result {
+        padding: 16px;
+    }
+
+    .college-pagination {
+        gap: 8px;
+    }
+
+    .college-pagination button {
+        font-size: 0.85rem;
+        padding: 8px 12px;
+    }
+
+}
+
+/* FIM WECAN - FACULDADES SUPABASE */
+
+
+/* WECAN - FAVORITOS E PREFERENCIAS */
+
+.college-personal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.college-personal-actions button,
+.college-favorite {
+    padding: 11px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.college-favorite {
+    margin-top: 16px;
+}
+
+.college-favorite[aria-pressed="true"] {
+    border-color: #4294ff;
+    color: #4294ff;
+    font-weight: 600;
+}
+
+@media (max-width: 650px) {
+    .college-personal-actions button {
+        width: 100%;
+    }
+}
+
+
+/* WECAN - NOVO DESIGN FACULDADES */
+
+.wecan-college-form .college-course-filter,
+.wecan-college-form .college-area-filter {
+    width: 100%;
+    margin-bottom: 5px;
+}
+
+.wecan-college-form optgroup {
+    font-weight: 700;
+    color: #60a5fa;
+}
+
+.wecan-college-form option {
+    font-weight: 400;
+    color: #e7efff;
+    background: #101e32;
+}
+
+.college-results .college-result {
+    padding: 30px;
+    border-radius: 20px;
+    border-top: 3px solid #4294ff;
+    background: linear-gradient(145deg, #14273e, #101d2e);
+}
+
+.college-card-header {
+    margin-bottom: 24px;
+}
+
+.college-eyebrow {
+    display: block;
+    font-size: .72rem;
+    letter-spacing: 2px;
+    color: #93b4da;
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.college-results .college-university-title {
+    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 750;
+    letter-spacing: -0.8px;
+    line-height: 1.25;
+    color: #f1f5ff;
+    margin-bottom: 12px;
+}
+
+.college-results .college-course-title {
+    color: #83b9ff;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.college-tags,
+.college-map-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.college-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 18px 0 24px;
+}
+
+.college-metric {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 20px;
+    border-radius: 14px;
+    background: #192f4a;
+    border: 1px solid #294564;
+}
+
+.college-metric small {
+    font-size: .78rem;
+    color: #b6c9e1;
+    line-height: 1.5;
+}
+
+.college-metric strong {
+    font-size: clamp(1.15rem, 2vw, 1.9rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.college-distance-value,
+.college-score-value {
+    color: #79b8ff;
+}
+
+.college-free-value {
+    color: #4ade80;
+}
+
+.college-price-value {
+    color: #e7efff;
+}
+
+.college-location {
+    border-top: 1px solid #294564;
+    padding: 20px 0;
+}
+
+.college-result h4 {
+    font-size: 1.05rem;
+    font-weight: 650;
+    margin: 12px 0;
+}
+
+.college-map-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+/* Tema claro */
+
+[data-theme="light"] .college-results .college-result {
+    background: linear-gradient(145deg, #f0f6ff, #e5eefb);
+}
+
+[data-theme="light"] .college-university-title {
+    color: #102b4c;
+}
+
+[data-theme="light"] .college-eyebrow {
+    color: #46658a;
+}
+
+[data-theme="light"] .college-course-title {
+    color: #185ab2;
+}
+
+[data-theme="light"] .college-metric {
+    background: #dceafd;
+    border-color: #bfd4ef;
+}
+
+[data-theme="light"] .college-metric small {
+    color: #3c5778;
+}
+
+[data-theme="light"] .college-distance-value,
+[data-theme="light"] .college-score-value {
+    color: #174c99;
+}
+
+[data-theme="light"] .college-price-value {
+    color: #142b48;
+}
+
+[data-theme="light"] .college-free-value {
+    color: #16723b;
+}
+
+[data-theme="light"] .wecan-college-form option {
+    color: #142b48;
+    background: #edf4ff;
+}
+
+/* Celular */
+
+@media (max-width: 650px) {
+
+    .college-results .college-result {
+        padding: 18px;
+    }
+
+    .college-metric {
+        padding: 14px;
+    }
+
+    .college-metrics {
+        gap: 9px;
+    }
+
+    .college-map-link {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+@media (max-width: 360px) {
+    .college-metrics {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* FIM NOVO DESIGN FACULDADES */
+
+
+/* WECAN - SELETOR PERSONALIZADO */
+
+.wecan-college-form #course[hidden] {
+    display: none !important;
+}
+
+.college-custom-picker {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    color: #e7efff;
+}
+
+.college-picker-summary {
+    padding: 14px;
+    border: 1px solid #304763;
+    border-radius: 10px;
+    background: #101e32;
+    cursor: pointer;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.college-picker-panel {
+    margin-top: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #304763;
+    background: #101e32;
+}
+
+.college-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 350px;
+    overflow-y: auto;
+    margin-top: 12px;
+}
+
+.college-picker-group {
+    border: 1px solid #294564;
+    border-radius: 9px;
+    background: #172b44;
+    padding: 10px;
+}
+
+.college-picker-group summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: .9rem;
+    line-height: 1.5;
+    color: #93c5fd;
+}
+
+.college-picker-option {
+    display: block;
+    width: 100%;
+    padding: 11px 10px;
+    margin-top: 5px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #e7efff;
+    text-align: left;
+    font: inherit;
+    font-size: .87rem;
+    cursor: pointer;
+    white-space: normal;
+}
+
+.college-picker-option:hover,
+.college-picker-option:focus-visible {
+    background: #214c80;
+    color: white;
+}
+
+[data-theme="light"] .college-picker-summary,
+[data-theme="light"] .college-picker-panel {
+    background: #edf4ff;
+    color: #142b48;
+    border-color: #bdcee6;
+}
+
+[data-theme="light"] .college-picker-group {
+    background: #dceafd;
+    border-color: #bfd4ef;
+}
+
+[data-theme="light"] .college-picker-group summary {
+    color: #174c99;
+}
+
+[data-theme="light"] .college-picker-option {
+    color: #142b48;
+}
+
+[data-theme="light"] .college-picker-option:hover,
+[data-theme="light"] .college-picker-option:focus-visible {
+    background: #bfd4ef;
+}
+
+/* WECAN - CARDS COMPACTOS */
+
+.college-results .college-result {
+    padding: 22px;
+    margin: 14px 0;
+    border-radius: 16px;
+}
+
+.college-card-header {
+    margin-bottom: 14px;
+}
+
+.college-eyebrow {
+    font-size: .65rem;
+    margin-bottom: 8px;
+}
+
+.college-results .college-university-title {
+    font-size: clamp(1.25rem, 2.3vw, 1.75rem);
+    margin-bottom: 8px;
+    line-height: 1.3;
+}
+
+.college-results .college-course-title {
+    font-size: .95rem;
+}
+
+.college-tags,
+.college-map-actions {
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.college-metrics {
+    gap: 10px;
+    margin: 12px 0 16px;
+}
+
+.college-metric {
+    padding: 13px 16px;
+    gap: 5px;
+    border-radius: 10px;
+}
+
+.college-metric strong {
+    font-size: clamp(1.05rem, 1.8vw, 1.45rem);
+}
+
+.college-metric small {
+    font-size: .72rem;
+}
+
+.college-location {
+    padding: 12px 0;
+}
+
+.college-result h4 {
+    font-size: .95rem;
+    margin: 8px 0;
+}
+
+.college-map-link {
+    padding: 9px 14px;
+    font-size: .85rem;
+}
+
+.college-result details {
+    margin-top: 10px;
+    padding-top: 8px;
+}
+
+.college-favorite {
+    margin-top: 10px;
+    font-size: .85rem;
+}
+
+[data-theme="light"] .college-results .college-university-title {
+    color: #102b4c;
+}
+
+[data-theme="light"] .college-results .college-course-title {
+    color: #185ab2;
+}
+
+@media (max-width: 650px) {
+
+    .college-results .college-result {
+        padding: 14px;
+    }
+
+    .college-metric {
+        padding: 10px;
+    }
+
+    .college-picker-list {
+        max-height: 280px;
+    }
+
+    .college-map-link {
+        width: 100%;
+    }
+}
