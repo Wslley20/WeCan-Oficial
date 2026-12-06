@@ -673,7 +673,21 @@ function learningPage(route){
    </article>`;
  }
  else if(route.startsWith('topico-')){const [,key,index]=route.split('-'),a=getStudyArea(key),t=a?.topics[Number(index)];body=t?learningHero(t[0],t[1],a.icon,a.tone)+`<article class="study-article panel"><a href="#area-${key}" class="text-link">← Voltar para ${a.title}</a><h2>Seu roteiro de estudo</h2><p>${t[1]}</p>${['portugues','matematica','ingles'].includes(key)||Object.hasOwn(legacyCurriculum,key)?`<ol><li>Leia um resumo do assunto e identifique os conceitos principais.</li><li>Escreva um exemplo com suas próprias palavras.</li><li>Resolva questões e revise os pontos em que teve dificuldade.</li></ol><p class="notice">O resumo e as videoaulas deste tópico ainda serão cadastrados. Este é o roteiro de organização do conteúdo.</p>`:''}<button class="primary" id="save-topic" data-topic="${esc(route)}">Salvar tópico</button><p id="learning-status" role="status"></p>${key==='redacao'?'<a class="text-link" href="#redacao">Escolher um tema de redação →</a>':'<a class="text-link" href="#simulados">Praticar com questões do ENEM →</a>'}</article>`:'<h1>Tópico não encontrado</h1>';}
- else if(route==='simulados')body=learningHero('Treine com simulados<br>do <em>ENEM</em>','Questões de provas anteriores para você praticar e acompanhar seus acertos.','book','blue','Simulados')+`<div class="learn-heading"><div><h2>Simulados disponíveis</h2><p>Simulado completo com a prova do ENEM 2023 e simulados por área com a 1ª fase da UNESP 2025.</p></div></div><div class="exam-cards">${exams.filter(e=>!e.archived).map(e=>`<article class="exam-card panel"><div class="exam-card-top"><span class="topic-icon ${e.tone}">${subjectIcon(e.icon)}</span><span class="badge">${e.id==='enem'?'Completo':'Por área'}</span></div><h2>${e.title}</h2><p>${e.description}</p><ul><li>▤ ${e.end-e.start+1} questões objetivas</li><li>◷ No seu ritmo</li><li>✓ Gabarito oficial • ${e.source||'ENEM 2023'}</li></ul><a class="button" href="#prova-${e.id}">Iniciar simulado →</a></article>`).join('')}</div><p class="source-note">Fontes das questões: <a href="${officialIndex}" target="_blank" rel="noopener noreferrer">Inep — ENEM 2023</a> e caderno VNSP2404 da UNESP 2025, versão 1. Resultados em número de acertos.</p>`;
+ else if(route==='simulados')body=
+    learningHero(
+        'Treine com simulados',
+        'Pratique com questoes e acompanhe seus resultados.',
+        'book','blue','Simulados'
+    )+
+    `<div class="learn-heading">
+        <div>
+            <h2>Simulados dispon&iacute;veis</h2>
+            <p>Escolha um simulado para iniciar seus estudos.</p>
+        </div>
+    </div>
+    <div id="wecan-catalogo-simulados">
+        <p role="status">Carregando simulados...</p>
+    </div>`;
  else if(route.startsWith('prova-'))body=examPage(route.slice(6));
  else if(route==='salvos')body='<h1>Seus conteúdos salvos</h1><p>Tópicos guardados neste navegador para revisar depois.</p><div id="saved-topics" class="topic-list"></div>';
  return learningFrame(body,route);
@@ -825,7 +839,7 @@ function renderizarMaterialWeCan(material){
 
       card.appendChild(player);
 
-    }else if(/\.mp4$/i.test(url.pathname)){
+    }else if(/\.(mp4|webm|mov)$/i.test(url.pathname)){
       const video = document.createElement('video');
 
       video.src = url.href;
@@ -861,96 +875,215 @@ function renderizarMaterialWeCan(material){
   return card;
 }
 
+
 async function carregarAulasBancoWeCan(route){
-  const match = /^topico-([a-z]+)-(\d+)$/.exec(route);
-  if(!match || !window.wecanSupabase) return;
 
-  const area = getStudyArea(match[1]);
-  const topic = area?.topics[Number(match[2])];
-  const container = document.querySelector('.learning-wrap');
+    const match = /^topico-([a-z]+)-(\d+)$/.exec(route);
 
-  if(!topic || !container) return;
+    if(!match) return;
 
-  const normalizar = value => String(value)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'')
-    .toLowerCase()
-    .trim();
+    const area = getStudyArea(match[1]);
+    const topic = area?.topics[Number(match[2])];
 
-  try {
-    const {data: topicos, error: erroTopicos} =
-      await window.wecanSupabase
-        .from('topicos')
-        .select('id,nome,disciplinas!inner(nome,slug,publicado)')
-        .eq('publicado',true)
-        .eq('disciplinas.publicado',true);
+    const container = document.querySelector('.learning-wrap');
 
-    if(erroTopicos) throw erroTopicos;
+    if(!topic || !container) return;
 
-    const encontrado = topicos.find(t =>
-      normalizar(t.nome) === normalizar(topic[0]) &&
-      (
-        normalizar(t.disciplinas.nome) === normalizar(area.title) ||
-        t.disciplinas.slug === match[1]
-      )
-    );
+    const painel = document.createElement('section');
 
-    if(!encontrado) return;
+    painel.id = 'wecan-aulas-banco';
+    painel.className = 'panel grammar-lesson';
 
-    const {data: aulas, error} =
-      await window.wecanSupabase
-        .from('aulas')
-        .select('id,titulo,descricao,ordem,materiais_aula(id,titulo,tipo,url,conteudo,ordem)')
-        .eq('topico_id',encontrado.id)
-        .eq('publicado',true)
-        .order('ordem')
-        .order('id');
+    painel.textContent = 'Carregando conteudos...';
 
-    if(error) throw error;
+    const antigos = container.querySelectorAll('.grammar-lesson');
 
-    if(!container.isConnected || !aulas.length) return;
+    antigos.forEach(elemento => elemento.hidden = true);
 
-    container.querySelector('#wecan-aulas-banco')?.remove();
+    container.appendChild(painel);
 
-    const section = document.createElement('section');
-    section.id = 'wecan-aulas-banco';
-    section.className = 'panel grammar-lesson';
+    const normalizar = value => String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g,'')
+        .toLowerCase()
+        .trim();
 
-    const heading = document.createElement('h2');
-    heading.textContent = 'Aulas complementares';
-    section.appendChild(heading);
+    try{
 
-    for(const aula of aulas){
-      const article = document.createElement('article');
-      article.className = 'panel';
+        const db = window.wecanSupabase;
 
-      const title = document.createElement('h3');
-      title.textContent = aula.titulo;
+        if(!db) throw new Error('Banco indisponivel.');
 
-      const description = document.createElement('p');
-      description.textContent = aula.descricao || '';
+        const {data:topicos,error:erroTopicos} = await db
+            .from('topicos')
+            .select('id,nome,disciplinas!inner(nome,slug,publicado)')
+            .eq('publicado',true)
+            .eq('disciplinas.publicado',true);
 
-      article.append(title,description);
+        if(erroTopicos) throw erroTopicos;
 
-      const materiais = [...(aula.materiais_aula || [])];
+        if(!painel.isConnected) return;
 
-      materiais.sort((a,b)=>
-        a.ordem - b.ordem || a.id - b.id
-      );
-
-      for(const material of materiais){
-        article.appendChild(
-          renderizarMaterialWeCan(material)
+        const encontrado = topicos.find(t =>
+            normalizar(t.nome) === normalizar(topic[0]) &&
+            (
+                t.disciplinas.slug === match[1] ||
+                normalizar(t.disciplinas.nome) === normalizar(area.title)
+            )
         );
-      }
-      section.appendChild(article);
+
+        if(!encontrado){
+            painel.textContent = 'Topico indisponivel.';
+            return;
+        }
+
+        const {data:aulas,error} = await db
+            .from('aulas')
+            .select('id,titulo,descricao,ordem,materiais_aula(id,titulo,tipo,url,conteudo,ordem)')
+            .eq('topico_id',encontrado.id)
+            .eq('publicado',true)
+            .order('ordem')
+            .order('id');
+
+        if(error) throw error;
+
+        if(!painel.isConnected) return;
+
+        painel.replaceChildren();
+
+        const voltar = document.createElement('a');
+
+        voltar.className = 'text-link';
+        voltar.href = '#area-' + match[1];
+        voltar.textContent = 'Voltar para ' + area.title;
+
+        painel.appendChild(voltar);
+
+        if(!aulas.length){
+
+            const aviso = document.createElement('p');
+
+            aviso.textContent =
+                'Os conteudos deste topico estao em desenvolvimento.';
+
+            painel.appendChild(aviso);
+
+        }
+
+        for(const aula of aulas){
+
+            const article = document.createElement('article');
+
+            article.className = 'panel';
+            article.style.marginTop = '20px';
+
+            const titulo = document.createElement('h2');
+
+            titulo.textContent = aula.titulo;
+
+            article.appendChild(titulo);
+
+            if(aula.descricao){
+
+                const descricao = document.createElement('p');
+
+                descricao.textContent = aula.descricao;
+
+                article.appendChild(descricao);
+
+            }
+
+            const materiais = [...(aula.materiais_aula || [])];
+
+            materiais.sort((a,b) =>
+                a.ordem - b.ordem || a.id - b.id
+            );
+
+            if(!materiais.some(m => m.tipo === 'video')){
+
+                const aviso = document.createElement('div');
+
+                aviso.className = 'video-development';
+
+                const destaque = document.createElement('strong');
+
+                destaque.textContent = 'Videoaula em desenvolvimento';
+
+                const mensagem = document.createElement('p');
+
+                mensagem.textContent =
+                    'Continue seus estudos com os materiais disponiveis abaixo.';
+
+                aviso.append(destaque,mensagem);
+
+                article.appendChild(aviso);
+
+            }
+
+            for(const material of materiais){
+
+                article.appendChild(
+                    renderizarMaterialWeCan(material)
+                );
+
+            }
+
+            painel.appendChild(article);
+            void adicionarConclusaoAulaWeCan(article,aula.id);
+
+        }
+
+        // Preservar a opcao de salvar o topico
+
+        const salvar = document.createElement('button');
+
+        salvar.type = 'button';
+        salvar.className = 'primary';
+        salvar.textContent = 'Salvar topico';
+
+        const feedback = document.createElement('p');
+
+        feedback.setAttribute('role','status');
+
+        salvar.onclick = ()=>{
+
+            try{
+
+                let salvos = localRead('wecan-saved-topics',[]);
+
+                if(!Array.isArray(salvos)) salvos = [];
+
+                if(!salvos.includes(route)) salvos.push(route);
+
+                wecanStorage.setItem(
+                    'wecan-saved-topics',
+                    JSON.stringify(salvos)
+                );
+
+                feedback.textContent = 'Topico salvo!';
+
+            }catch{
+
+                feedback.textContent =
+                    'Nao foi possivel salvar o topico.';
+
+            }
+
+        };
+
+        painel.append(salvar,feedback);
+
+    }catch(error){
+
+        if(!painel.isConnected) return;
+
+        painel.textContent =
+            'Nao foi possivel carregar os conteudos. Atualize a pagina e tente novamente.';
+
+        console.error('WeCan - Erro nas aulas:',error);
+
     }
 
-    container.appendChild(section);
-
-  } catch(error){
-    console.error('Erro ao consultar aulas WeCan:',error);
-  }
 }
 
 function bindLearning(route){
@@ -978,7 +1111,293 @@ function bindLearning(route){
  document.querySelector('#topic-filter')?.addEventListener('input',e=>{let count=0;document.querySelectorAll('[data-filter]').forEach(el=>{el.hidden=!norm(el.dataset.filter).includes(norm(e.target.value));if(!el.hidden)count++;});document.querySelector('#filter-status').textContent=count?'':'Nenhum conteúdo encontrado.';});
  document.querySelector('#learning-search')?.addEventListener('submit',e=>{e.preventDefault();const query=document.querySelector('#learning-search-input').value;location.hash='aulas';setTimeout(()=>{const filter=document.querySelector('#topic-filter');if(filter){filter.value=query;filter.dispatchEvent(new Event('input'));}},0);});
  bindEssay(route);
+ if(route==='simulados') void carregarCatalogoSimuladosWeCan();
  document.querySelector('#save-topic')?.addEventListener('click',e=>{let saved=localRead('wecan-saved-topics',[]);if(!Array.isArray(saved))saved=[];try{if(!saved.includes(e.currentTarget.dataset.topic))saved.push(e.currentTarget.dataset.topic);wecanStorage.setItem('wecan-saved-topics',JSON.stringify(saved));document.querySelector('#learning-status').textContent='Tópico salvo neste navegador.';}catch{document.querySelector('#learning-status').textContent='Não foi possível salvar neste navegador.';}});
  const savedTopics=document.querySelector('#saved-topics');if(savedTopics){let saved=localRead('wecan-saved-topics',[]);if(!Array.isArray(saved))saved=[];savedTopics.innerHTML=saved.filter(x=>typeof x==='string'&&/^topico-[a-z]+-\d+$/.test(x)).map(x=>{const [,k,i]=x.split('-');const t=getStudyArea(k)?.topics[Number(i)];return t?`<a class="topic-row" href="#${esc(x)}"><h3>${esc(t[0])}</h3><span>→</span></a>`:'';}).join('')||'<p>Nenhum tópico salvo.</p>';}
  document.querySelector('#official-exam')?.addEventListener('submit',e=>{if(e.currentTarget.dataset.native==='true')return;e.preventDefault();const exam=exams.find(x=>x.id===e.currentTarget.dataset.exam),answers=Object.fromEntries(new FormData(e.currentTarget));const result=gradeExam(exam,answers,document.querySelector('#exam-language')?.value||'en');document.querySelector('#exam-feedback').textContent=`${result.hits} acertos de ${result.valid} questões válidas. ${result.blank} em branco. Resultado em acertos, sem nota TRI.`;document.querySelector('#exam-review').innerHTML='<h2>Confira cada questão</h2><div class="review-list">'+result.review.map(r=>`<p><strong>${r.n}</strong> · ${r.status}${r.correct==='X'?'':` · Sua resposta: ${r.chosen||'—'} · Gabarito: ${r.correct}`}</p>`).join('')+'</div>';});
+}
+
+
+async function adicionarConclusaoAulaWeCan(article,aulaId){
+
+    const db = window.wecanSupabase;
+
+    if(!db) return;
+
+    const {data:auth,error:erroAuth} = await db.auth.getUser();
+
+    if(erroAuth || !auth?.user || !article.isConnected) return;
+
+    const usuarioId = auth.user.id;
+
+    const area = document.createElement('section');
+    area.style.marginTop = '24px';
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'primary';
+    botao.textContent = 'Carregando progresso...';
+    botao.disabled = true;
+
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role','status');
+
+    area.append(botao,feedback);
+    article.appendChild(area);
+
+    try{
+
+        const {data,error} = await db
+            .from('progresso_aluno')
+            .select('percentual')
+            .eq('usuario_id',usuarioId)
+            .eq('aula_id',aulaId)
+            .maybeSingle();
+
+        if(error) throw error;
+
+        if(!article.isConnected) return;
+
+        let concluida = Number(data?.percentual) === 100;
+
+        function atualizar(){
+
+            botao.textContent = concluida
+                ? 'Aula concluida'
+                : 'Marcar aula como concluida';
+
+            botao.disabled = concluida;
+
+            feedback.textContent = concluida
+                ? 'Progresso registrado na sua conta.'
+                : '';
+
+        }
+
+        atualizar();
+
+        botao.onclick = async()=>{
+
+            if(botao.disabled || !article.isConnected) return;
+
+            botao.disabled = true;
+
+            feedback.textContent = 'Salvando progresso...';
+
+            try{
+
+                const atual = await db.auth.getUser();
+
+                if(atual.error || atual.data?.user?.id !== usuarioId){
+                    throw new Error('Entre novamente na sua conta.');
+                }
+
+                const {data,error} = await db
+                    .from('progresso_aluno')
+                    .upsert({
+                        usuario_id:usuarioId,
+                        aula_id:aulaId,
+                        percentual:100
+                    },{
+                        onConflict:'usuario_id,aula_id'
+                    })
+                    .select('percentual')
+                    .single();
+
+                if(error) throw error;
+
+                if(Number(data?.percentual) !== 100){
+                    throw new Error('Conclusao nao confirmada.');
+                }
+
+                if(!article.isConnected) return;
+
+                concluida = true;
+
+                atualizar();
+
+            }catch(error){
+
+                botao.disabled = false;
+
+                feedback.textContent =
+                    'Nao foi possivel salvar: ' + error.message;
+
+                console.error(error);
+
+            }
+
+        };
+
+    }catch(error){
+
+        botao.textContent = 'Progresso indisponivel';
+
+        feedback.textContent = error.message;
+
+        console.error(error);
+
+    }
+
+}
+
+
+async function carregarCatalogoSimuladosWeCan(){
+
+    const db = window.wecanSupabase;
+
+    const painel = document.querySelector(
+        '#wecan-catalogo-simulados'
+    );
+
+    if(!painel || !db) return;
+
+    try{
+
+        const {data,error} = await db
+            .from('simulados')
+            .select(`
+                id,
+                slug,
+                titulo,
+                descricao,
+                tipo,
+                ano,
+                area,
+                duracao_minutos,
+                simulados_questoes(count)
+            `)
+            .eq('publicado',true)
+            .order('titulo');
+
+        if(error) throw error;
+
+        if(!painel.isConnected) return;
+
+        painel.replaceChildren();
+
+        const grade = document.createElement('div');
+        grade.className = 'exam-cards';
+
+        function criar(tag,texto,classe){
+
+            const el = document.createElement(tag);
+
+            if(texto !== undefined){
+                el.textContent = texto;
+            }
+
+            if(classe) el.className = classe;
+
+            return el;
+
+        }
+
+        for(const simulado of data || []){
+
+            const original = exams.find(
+                e => e.id === simulado.slug
+            );
+
+            const card = criar(
+                'article',undefined,'exam-card panel'
+            );
+
+            const topo = criar(
+                'div',undefined,'exam-card-top'
+            );
+
+            const simbolo = criar(
+                'span',
+                undefined,
+                'topic-icon ' + (original?.tone || 'blue')
+            );
+
+            simbolo.innerHTML = subjectIcon(
+                original?.icon || 'book'
+            );
+
+            const categoria = criar(
+                'span',
+                simulado.area || simulado.tipo || 'Simulado',
+                'badge'
+            );
+
+            topo.append(simbolo,categoria);
+
+            const detalhes = criar('ul');
+
+            const quantidade = Number(
+                simulado.simulados_questoes?.[0]?.count || 0
+            );
+
+            detalhes.appendChild(
+                criar(
+                    'li',
+                    quantidade + ' quest\u00f5es cadastradas'
+                )
+            );
+
+            detalhes.appendChild(
+                criar(
+                    'li',
+                    simulado.duracao_minutos
+                        ? simulado.duracao_minutos + ' minutos'
+                        : 'No seu ritmo'
+                )
+            );
+
+            if(simulado.ano){
+
+                detalhes.appendChild(
+                    criar('li','Ano: ' + simulado.ano)
+                );
+
+            }
+
+            const iniciar = criar(
+                'a','Iniciar simulado \u2192','button'
+            );
+
+            iniciar.href =
+                '#prova-' + encodeURIComponent(simulado.slug);
+
+            card.append(
+                topo,
+                criar('h2',simulado.titulo),
+                criar('p',simulado.descricao || ''),
+                detalhes,
+                iniciar
+            );
+
+            grade.appendChild(card);
+
+        }
+
+        if(!data?.length){
+
+            painel.appendChild(
+                criar(
+                    'p',
+                    'Nenhum simulado dispon\u00edvel no momento.'
+                )
+            );
+
+            return;
+
+        }
+
+        painel.appendChild(grade);
+
+    }catch(error){
+
+        if(!painel.isConnected) return;
+
+        painel.textContent =
+            'N\u00e3o foi poss\u00edvel carregar os simulados.';
+
+        console.error('Catalogo de simulados:',error);
+
+    }
+
 }

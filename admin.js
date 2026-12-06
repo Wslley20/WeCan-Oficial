@@ -108,11 +108,9 @@ const adminModules = [
   ['students','Estudantes'],
   ['subjects','Disciplinas'],
   ['lessons','Videoaulas'],
-  ['materials','Materiais'],
   ['exams','Simulados'],
   ['colleges','Universidades'],
-  ['essays','Redações'],
-  ['audit','Auditoria']
+  ['essays','Redações']
 ];
 
 function adminPage(){
@@ -205,11 +203,9 @@ function adminPage(){
         Carregando estudantes...
       </div>
     `:`${adminSection==='subjects'?`
-  <p>Gerencie as disciplinas cadastradas no WeCan.</p>
+  <p>Selecione uma disciplina e um topico para gerenciar suas aulas.</p>
 
-  <button class="primary" id="admin-new-subject">
-    Nova disciplina
-  </button>
+
 
   <button class="outline-button" id="admin-refresh-subjects">
     Atualizar
@@ -371,7 +367,33 @@ async function loadAdminStudents(){
     if(error) throw error;
     if(!valid()) return;
 
-    const students = Array.isArray(data) ? data : [];
+
+    const {data:redacoes,error:erroRedacoes} =
+      await window.wecanSupabase
+        .rpc('admin_contar_redacoes_estudantes')
+        .abortSignal(controller.signal);
+
+    if(!valid()) return;
+
+    if(erroRedacoes){
+      console.warn('Contador de redacoes:',erroRedacoes);
+    }
+
+    const mapaRedacoes = new Map(
+      (redacoes || []).map(item => [
+        item.usuario_id,
+        Number(item.quantidade_redacoes)
+      ])
+    );
+
+    const students = (Array.isArray(data) ? data : [])
+      .map(student => ({
+        ...student,
+        quantidade_redacoes: erroRedacoes
+          ? null
+          : (mapaRedacoes.get(student.usuario_id) ?? 0)
+      }));
+
 
 
     function normalize(value){
@@ -422,14 +444,15 @@ async function loadAdminStudents(){
         grid.className = 'student-stats';
 
         const metrics = [
-          ['Horas de estudo',
-            student.horas_estudadas,' h'],
+          ['Tempo de estudo', formatarTempoAdminWeCan(student.horas_estudadas), ''],
           ['Aulas concluídas',
             student.aulas_concluidas,''],
           ['Atividades concluídas',
             student.atividades_concluidas,''],
           ['Simulados concluídos',
             student.simulados_concluidos,''],
+          ['Redações registradas',
+            student.quantidade_redacoes,''],
           ['Evolução',
             student.percentual_evolucao,'%']
         ];
@@ -444,7 +467,9 @@ async function loadAdminStudents(){
           const number = document.createElement('strong');
           number.textContent = value == null
             ? '—'
-            : Number(value).toLocaleString('pt-BR') + suffix;
+            : (typeof value === 'string' && label === 'Tempo de estudo'
+                ? value
+                : Number(value).toLocaleString('pt-BR') + suffix);
 
           item.append(title,number);
           grid.append(item);
@@ -583,7 +608,7 @@ async function loadAdminSubjects(){
           if(valid()) openAdminSubjectForm(subject);
         };
 
-        
+
         const topics = document.createElement('button');
         topics.className = 'outline-button';
         topics.textContent = 'Gerenciar tópicos';
@@ -607,7 +632,7 @@ async function loadAdminSubjects(){
         };
 
         card.append(
-          title,description,status,edit,topics,topicArea
+          title,description,status,topics,topicArea
         );
 
         target.append(card);
@@ -809,7 +834,7 @@ async function loadAdminTopics(subject,target){
       if(valid()) openAdminTopicForm(subject,target,editor);
     };
 
-    target.append(heading,add,editor,search,list);
+    target.append(heading,search,list);
 
     const rows = data || [];
 
@@ -862,7 +887,25 @@ async function loadAdminTopics(subject,target){
           }
         };
 
-        card.append(name,description,status,edit);
+
+        const aulas = document.createElement('button');
+
+        aulas.type = 'button';
+        aulas.className = 'outline-button';
+        aulas.textContent = 'Gerenciar aulas';
+
+        aulas.onclick = () => {
+          if(!valid()) return;
+
+          window.wecanAdminTopicoSelecionado = String(topic.id);
+
+          adminSection = 'lessons';
+
+          render();
+        };
+
+        card.append(name,description,status,aulas);
+
         list.append(card);
       }
     }
@@ -1148,7 +1191,135 @@ async function loadAdminLessons(){
           if(valid()) openAdminLessonForm(lesson);
         };
 
-        card.append(title,description,status,edit);
+
+        const excluir = document.createElement('button');
+
+        excluir.type = 'button';
+        excluir.className = 'outline-button';
+
+        excluir.textContent = lesson.publicado
+          ? 'Despublicar aula'
+          : 'Restaurar aula';
+
+        excluir.style.marginLeft = '8px';
+
+        if(lesson.publicado){
+          excluir.style.color = '#f87171';
+        }
+
+        excluir.onclick = async()=>{
+
+          if(!valid()) return;
+
+          const publicar = !lesson.publicado;
+
+          const mensagem = publicar
+            ? 'Restaurar esta aula?'
+            : 'Retirar esta aula do site dos estudantes? Os materiais e o progresso serao preservados.';
+
+          if(!confirm(mensagem)) return;
+
+          excluir.disabled = true;
+
+          try{
+
+            const {data,error} = await window.wecanSupabase
+              .from('aulas')
+              .update({publicado:publicar})
+              .eq('id',lesson.id)
+              .select('id,publicado')
+              .single();
+
+            if(error) throw error;
+
+            if(!data || data.publicado !== publicar){
+              throw new Error('Alteracao nao confirmada.');
+            }
+
+            if(!valid()) return;
+
+            await loadAdminLessons();
+
+          }catch(error){
+
+            if(!valid()) return;
+
+            console.error(error);
+
+            alert('Nao foi possivel alterar a aula: ' + error.message);
+
+            excluir.disabled = false;
+
+          }
+
+        };
+
+
+        card.append(title,description,status,edit,excluir);
+
+        if(!lesson.publicado){
+
+          const definitivo = document.createElement('button');
+
+          definitivo.type = 'button';
+          definitivo.className = 'outline-button';
+          definitivo.textContent = 'Excluir definitivamente';
+          definitivo.style.color = '#f87171';
+          definitivo.style.borderColor = '#ef4444';
+          definitivo.style.marginLeft = '8px';
+
+          definitivo.onclick = async()=>{
+
+            if(!valid()) return;
+
+            const confirmar = prompt(
+              'Esta acao apagara permanentemente a aula, seus materiais cadastrados e o progresso associado. Digite EXCLUIR para confirmar.'
+            );
+
+            if(confirmar !== 'EXCLUIR') return;
+
+            definitivo.disabled = true;
+            excluir.disabled = true;
+            edit.disabled = true;
+
+            try{
+
+              const {data,error} = await window.wecanSupabase
+                .rpc('admin_excluir_aula_definitivamente',{
+                  p_aula_id:lesson.id
+                });
+
+              if(error) throw error;
+
+              if(data?.sucesso !== true){
+                throw new Error('Exclusao nao confirmada.');
+              }
+
+              if(!valid()) return;
+
+              alert('Aula excluida definitivamente.');
+
+              await loadAdminLessons();
+
+            }catch(error){
+
+              if(!valid()) return;
+
+              alert('Erro ao excluir: ' + error.message);
+
+              definitivo.disabled = false;
+              excluir.disabled = false;
+              edit.disabled = false;
+
+            }
+
+          };
+
+          card.appendChild(definitivo);
+
+        }
+
+
         target.append(card);
       }
     }
@@ -1233,7 +1404,8 @@ async function carregarMateriaisExistentesWeCan(form,aulaId){
   }
 
   const nomes = {
-    video:'Videoaula',
+    video:'Videoaula por link',
+    video_arquivo:'Videoaula da galeria',
     imagem:'Imagem',
     mapa_mental:'Mapa mental',
     resumo:'Resumo',
@@ -1417,7 +1589,10 @@ async function carregarMateriaisExistentesWeCan(form,aulaId){
                 'image/jpeg':'jpg',
                 'image/png':'png',
                 'image/webp':'webp',
-                'application/pdf':'pdf'
+                'application/pdf':'pdf',
+                'video/mp4':'mp4',
+                'video/webm':'webm',
+                'video/quicktime':'mov'
               };
 
               const permitidos = material.tipo === 'pdf'
@@ -1573,6 +1748,10 @@ function openAdminLessonForm(lesson = null){
 <div id="wa-materiais"></div>
 
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+    <button type="button" class="outline-button" data-wa-tipo="video_arquivo">
+      + Video da galeria
+    </button>
+
     <button type="button" class="outline-button" data-wa-tipo="video">
       + Videoaula
     </button>
@@ -1599,7 +1778,7 @@ function openAdminLessonForm(lesson = null){
   </div>
 </section>
 
-<button class="primary" type="submit">Salvar aula</button>
+<button class="primary" type="submit">Salvar aula e materiais</button>
         <button class="outline-button" type="button" id="admin-cancel-lesson">Cancelar</button>
         <p role="status"></p>
       </form>
@@ -1625,7 +1804,8 @@ function openAdminLessonForm(lesson = null){
   if(lesson?.id) carregarMateriaisExistentesWeCan(form,lesson.id);
 
   const nomesMateriais = {
-    video:'Videoaula',
+    video:'Videoaula por link',
+    video_arquivo:'Videoaula da galeria',
     imagem:'Imagem',
     mapa_mental:'Mapa mental',
     resumo:'Resumo',
@@ -1651,8 +1831,10 @@ function openAdminLessonForm(lesson = null){
               style="width:100%;height:140px" required></textarea>
           </label>
         `;
-      }else if(['imagem','mapa_mental','pdf'].includes(tipo)){
-        const accept = tipo === 'pdf'
+      }else if(['imagem','mapa_mental','pdf','video_arquivo'].includes(tipo)){
+        const accept = tipo === 'video_arquivo'
+          ? 'video/mp4,video/webm,video/quicktime'
+          : tipo === 'pdf'
           ? 'application/pdf'
           : 'image/jpeg,image/png,image/webp';
 
@@ -1661,7 +1843,7 @@ function openAdminLessonForm(lesson = null){
             <input type="file" data-wa-arquivo
               accept="${accept}" required>
           </label>
-          <p>Limite: 5 MB por arquivo.</p>
+          <p>Limite: ${tipo === 'video_arquivo' ? '50' : '5'} MB por arquivo.</p>
         `;
       }else{
         campo = `
@@ -1690,7 +1872,93 @@ function openAdminLessonForm(lesson = null){
       card.querySelector('[data-wa-remover]').onclick =
         ()=>card.remove();
 
-      listaMateriais.appendChild(card);
+
+        if(tipo === 'video_arquivo'){
+
+          const enviar = document.createElement('button');
+
+          enviar.type = 'button';
+          enviar.className = 'primary';
+          enviar.textContent = 'Enviar e salvar video';
+
+          enviar.style.margin = '12px 8px 12px 0';
+
+          const aviso = document.createElement('p');
+
+          aviso.setAttribute('role','status');
+          aviso.setAttribute('aria-live','polite');
+
+          const arquivo = card.querySelector('[data-wa-arquivo]');
+          const titulo = card.querySelector('[data-wa-titulo]');
+
+          arquivo.addEventListener('change',()=>{
+
+            const video = arquivo.files[0];
+
+            if(!video){
+              aviso.textContent = '';
+              return;
+            }
+
+            const tamanho = (video.size / 1048576).toFixed(2);
+
+            aviso.textContent =
+              'Video selecionado: ' + video.name +
+              ' | ' + tamanho + ' MB';
+
+          });
+
+          enviar.onclick = ()=>{
+
+            if(wecanAdmin !== true ||
+               wecanUser?.id !== userId ||
+               !form.isConnected) return;
+
+            if(!titulo.value.trim()){
+
+              aviso.textContent = 'Informe o titulo do video.';
+              titulo.focus();
+              return;
+
+            }
+
+            if(!arquivo.files[0]){
+
+              aviso.textContent = 'Selecione um video.';
+              arquivo.click();
+              return;
+
+            }
+
+            if(arquivo.files[0].size > 52428800){
+
+              aviso.textContent = 'O video ultrapassa 50 MB.';
+              return;
+
+            }
+
+            if(!form.reportValidity()) return;
+
+            aviso.textContent =
+              'Salvando aula e enviando materiais. Nao feche a pagina.';
+
+            form.requestSubmit(submit);
+
+            if(feedback.isConnected){
+              feedback.scrollIntoView({
+                behavior:'smooth',
+                block:'center'
+              });
+            }
+
+          };
+
+          card.append(enviar,aviso);
+
+        }
+
+        listaMateriais.appendChild(card);
+
     });
   });
 
@@ -1726,7 +1994,7 @@ function openAdminLessonForm(lesson = null){
             throw new Error('Preencha o resumo.');
           }
 
-        }else if(['imagem','mapa_mental','pdf'].includes(tipo)){
+        }else if(['imagem','mapa_mental','pdf','video_arquivo'].includes(tipo)){
           const arquivo = card.querySelector(
             '[data-wa-arquivo]'
           ).files[0];
@@ -1735,11 +2003,13 @@ function openAdminLessonForm(lesson = null){
             throw new Error('Selecione um arquivo.');
           }
 
-          if(arquivo.size > 5242880){
-            throw new Error('O arquivo ultrapassa 5 MB.');
+          if(arquivo.size > (tipo === 'video_arquivo' ? 52428800 : 5242880)){
+            throw new Error('O arquivo ultrapassa o limite permitido.');
           }
 
-          const permitidos = tipo === 'pdf'
+          const permitidos = tipo === 'video_arquivo'
+            ? ['video/mp4','video/webm','video/quicktime']
+            : tipo === 'pdf'
             ? ['application/pdf']
             : ['image/jpeg','image/png','image/webp'];
 
@@ -1811,6 +2081,10 @@ function openAdminLessonForm(lesson = null){
         const {card,material} = item;
         const {arquivo,...registro} = material;
 
+        if(registro.tipo === 'video_arquivo'){
+          registro.tipo = 'video';
+        }
+
         registro.aula_id = data.id;
 
         let caminho = null;
@@ -1821,7 +2095,10 @@ function openAdminLessonForm(lesson = null){
               'image/jpeg':'jpg',
               'image/png':'png',
               'image/webp':'webp',
-              'application/pdf':'pdf'
+              'application/pdf':'pdf',
+                'video/mp4':'mp4',
+                'video/webm':'webm',
+                'video/quicktime':'mov'
             };
 
             caminho = 'aulas/' + data.id + '/' +
@@ -1895,7 +2172,7 @@ function openAdminLessonForm(lesson = null){
 
     }finally{
       controles.forEach((c,i)=>c.disabled = estados[i]);
-      submit.textContent = 'Salvar aula';
+      submit.textContent = 'Salvar aula e materiais';
     }
   };
 }
@@ -2034,6 +2311,7 @@ async function iniciarAdminMateriaisWeCan(){
 
 function bindAdmin(){
   iniciarAdminMateriaisWeCan();
+  void iniciarAdminCatalogosWeCan();
   if(wecanAdmin === true){
     const topicSelect = document.querySelector('#admin-lesson-topic');
 
@@ -2050,7 +2328,25 @@ function bindAdmin(){
       ?.addEventListener('click',loadAdminLessons);
 
     if(topicSelect){
-      loadAdminLessonTopics();
+
+      Promise.resolve(loadAdminLessonTopics()).then(()=>{
+
+        if(!topicSelect.isConnected || wecanAdmin !== true) return;
+
+        const escolhido = window.wecanAdminTopicoSelecionado;
+
+        if(escolhido){
+
+          delete window.wecanAdminTopicoSelecionado;
+
+          topicSelect.value = escolhido;
+
+          topicSelect.dispatchEvent(new Event('change'));
+
+        }
+
+      });
+
     }
   }
 
@@ -2111,4 +2407,411 @@ function bindAdmin(){
     wecanProfile = null;
     location.hash = 'estudante';
   });
+}
+
+
+function formatarTempoAdminWeCan(horas) {
+
+    const segundos = Math.max(
+        0,
+        Math.round((Number(horas) || 0) * 3600)
+    );
+
+    const h = Math.floor(segundos / 3600);
+    const m = Math.floor((segundos % 3600) / 60);
+    const s = segundos % 60;
+
+    return `${h}h ${m}min ${s}s`;
+
+}
+
+
+
+async function iniciarAdminCatalogosWeCan(){
+
+    if(wecanAdmin !== true) return;
+
+    const configuracoes = {
+
+        exams:{
+            modulo:'simulados',
+            titulo:'Simulados',
+            descricao:'Consulte os simulados e questões cadastradas.',
+            busca:'Pesquisar simulado...',
+            metricas:{
+                simulados:'Simulados cadastrados',
+                publicados:'Simulados publicados',
+                questoes:'Questões cadastradas',
+                alternativas:'Alternativas',
+                gabaritos:'Gabaritos',
+                conclusoes:'Tentativas concluídas'
+            }
+        },
+
+        colleges:{
+            modulo:'universidades',
+            titulo:'Universidades',
+            descricao:'Consulte o catálogo de instituições de ensino.',
+            busca:'Pesquisar universidade ou sigla...',
+            metricas:{
+                universidades:'Universidades',
+                cursos:'Cursos',
+                campi:'Campi e polos',
+                ofertas:'Ofertas acadêmicas',
+                favoritos:'Universidades favoritas',
+                publicadas:'Instituições publicadas'
+            }
+        },
+
+        essays:{
+            modulo:'redacoes',
+            titulo:'Redações',
+            descricao:'Acompanhe os temas e as estatísticas de redação.',
+            busca:'Pesquisar tema de redação...',
+            metricas:{
+                temas:'Temas cadastrados',
+                temas_publicados:'Temas publicados',
+                redacoes:'Redações registradas',
+                rascunhos:'Rascunhos',
+                estudantes:'Estudantes com redações'
+            }
+        }
+
+    };
+
+    const secao = adminSection;
+    const config = configuracoes[secao];
+
+    if(!config) return;
+
+    const db = window.wecanSupabase;
+
+    const panel = document.querySelector(
+        '.student-content > .panel'
+    );
+
+    if(!panel || !db) return;
+
+    panel.replaceChildren();
+
+    function criar(tag,texto,classe){
+
+        const elemento = document.createElement(tag);
+
+        if(texto !== undefined){
+            elemento.textContent = texto;
+        }
+
+        if(classe){
+            elemento.className = classe;
+        }
+
+        return elemento;
+
+    }
+
+    const titulo = criar('h2',config.titulo);
+    const descricao = criar('p',config.descricao);
+
+    const metricas = criar('div');
+
+    metricas.style.display = 'grid';
+
+    metricas.style.gridTemplateColumns =
+        'repeat(auto-fit,minmax(180px,1fr))';
+
+    metricas.style.gap = '12px';
+    metricas.style.margin = '20px 0';
+
+    const pesquisa = criar('input');
+
+    pesquisa.type = 'search';
+    pesquisa.placeholder = config.busca;
+    pesquisa.maxLength = 150;
+    pesquisa.style.width = '100%';
+
+    const atualizar = criar(
+        'button','Atualizar','outline-button'
+    );
+
+    atualizar.type = 'button';
+    atualizar.style.margin = '12px 0';
+
+    const feedback = criar('p');
+
+    feedback.setAttribute('role','status');
+
+    const lista = criar('div');
+
+    lista.style.display = 'grid';
+    lista.style.gap = '12px';
+
+    const navegacao = criar('div');
+
+    navegacao.style.display = 'flex';
+    navegacao.style.flexWrap = 'wrap';
+    navegacao.style.alignItems = 'center';
+    navegacao.style.gap = '12px';
+    navegacao.style.marginTop = '20px';
+
+    const anterior = criar(
+        'button','Anterior','outline-button'
+    );
+
+    const proxima = criar(
+        'button','Próxima','outline-button'
+    );
+
+    anterior.type = 'button';
+    proxima.type = 'button';
+
+    const indicador = criar('span');
+
+    navegacao.append(anterior,indicador,proxima);
+
+
+    panel.append(titulo,descricao,metricas);
+
+
+
+
+    if(secao === 'essays'){
+
+        const ia = criar('section',undefined,'panel');
+
+        ia.style.marginBottom = '20px';
+
+        ia.append(
+            criar('h3','Correção por inteligência artificial'),
+            criar('p','Em desenvolvimento')
+        );
+
+        panel.appendChild(ia);
+
+    }
+
+    panel.append(
+        pesquisa,atualizar,feedback,lista,navegacao
+    );
+
+    let pagina = 1;
+    let paginas = 1;
+    let requisicao = 0;
+    let temporizador;
+
+    const formatar = valor =>
+        Number(valor || 0).toLocaleString('pt-BR');
+
+    async function carregar(){
+
+        const atual = ++requisicao;
+
+        feedback.textContent = 'Carregando dados...';
+
+        anterior.disabled = true;
+        proxima.disabled = true;
+
+        try{
+
+            const {data,error} = await db.rpc(
+                'admin_catalogos_wecan',
+                {
+                    p_modulo:config.modulo,
+                    p_busca:pesquisa.value.trim(),
+                    p_pagina:pagina
+                }
+            );
+
+            if(error) throw error;
+
+            if(
+                atual !== requisicao ||
+                !panel.isConnected ||
+                adminSection !== secao
+            ) return;
+
+            if(!data){
+                throw new Error('Resposta do banco indisponível.');
+            }
+
+            metricas.replaceChildren();
+            lista.replaceChildren();
+
+            for(const [chave,rotulo] of
+                Object.entries(config.metricas)){
+
+                const card = criar(
+                    'section',undefined,'panel'
+                );
+
+                const numero = criar(
+                    'h2',formatar(data.resumo?.[chave])
+                );
+
+                card.append(criar('p',rotulo),numero);
+
+                metricas.appendChild(card);
+
+            }
+
+            const registros = data.registros || [];
+
+            for(const registro of registros){
+
+                const card = criar(
+                    'section',undefined,'panel'
+                );
+
+                card.appendChild(
+                    criar(
+                        'h3',
+                        registro.titulo || registro.nome
+                    )
+                );
+
+                const detalhes = [];
+
+                if(secao === 'exams'){
+
+                    detalhes.push(
+                        'Ano: ' + (registro.ano ?? '-'),
+                        'Área: ' + (registro.area || '-'),
+                        'Tipo: ' + (registro.tipo || '-'),
+                        'Questões: ' +
+                            formatar(registro.quantidade_questoes),
+                        'Tentativas concluídas: ' +
+                            formatar(registro.tentativas_concluidas)
+                    );
+
+                }
+
+                if(secao === 'colleges'){
+
+                    detalhes.push(
+                        'Sigla: ' + (registro.sigla || '-'),
+                        'Categoria: ' + (registro.categoria || '-'),
+                        'Código e-MEC: ' +
+                            (registro.codigo_emec ?? '-'),
+                        'Cursos: ' +
+                            formatar(registro.quantidade_cursos),
+                        'Campi e polos: ' +
+                            formatar(registro.quantidade_campi),
+                        'Ofertas: ' +
+                            formatar(registro.quantidade_ofertas)
+                    );
+
+                }
+
+                if(secao === 'essays'){
+
+                    detalhes.push(
+                        'Ano: ' + (registro.ano ?? '-'),
+                        'Redações registradas: ' +
+                            formatar(registro.quantidade_redacoes)
+                    );
+
+                }
+
+                for(const detalhe of detalhes){
+                    card.appendChild(criar('p',detalhe));
+                }
+
+                const status = criar(
+                    'p',
+                    registro.publicado
+                        ? 'Publicado'
+                        : 'Não publicado'
+                );
+
+                status.style.fontWeight = '600';
+
+                status.style.color = registro.publicado
+                    ? '#4ade80'
+                    : '#eab54f';
+
+
+                card.appendChild(status);
+
+
+
+
+                lista.appendChild(card);
+
+            }
+
+            if(!registros.length){
+
+                lista.appendChild(
+                    criar('p','Nenhum registro encontrado.')
+                );
+
+            }
+
+            paginas = Math.max(
+                1,
+                Math.ceil(
+                    Number(data.total || 0) /
+                    Number(data.por_pagina || 20)
+                )
+            );
+
+            feedback.textContent =
+                formatar(data.total) +
+                ' registro(s) encontrado(s).';
+
+            indicador.textContent =
+                'Página ' + pagina + ' de ' + paginas;
+
+            anterior.disabled = pagina <= 1;
+            proxima.disabled = pagina >= paginas;
+
+        }catch(error){
+
+            if(
+                atual !== requisicao ||
+                !panel.isConnected ||
+                adminSection !== secao
+            ) return;
+
+            feedback.textContent =
+                'Erro ao carregar: ' + error.message;
+
+            console.error('Catalogo administrativo:',error);
+
+        }
+
+    }
+
+    pesquisa.addEventListener('input',()=>{
+
+        clearTimeout(temporizador);
+
+        pagina = 1;
+
+        temporizador = setTimeout(carregar,350);
+
+    });
+
+    atualizar.onclick = ()=>carregar();
+
+    anterior.onclick = ()=>{
+
+        if(pagina > 1){
+            pagina--;
+            carregar();
+        }
+
+    };
+
+    proxima.onclick = ()=>{
+
+        if(pagina < paginas){
+            pagina++;
+            carregar();
+        }
+
+    };
+
+    await carregar();
+
 }
